@@ -109,7 +109,7 @@ test('the latest PWA static cache does not precache the oversized legacy PNG', (
 test('HTML elements do not contain duplicate class attributes', () => {
   const html = read('index.html');
   for (const tag of html.match(/<[a-z][^>]*>/gi) || []) {
-    const count = (tag.match(/\\bclass\\s*=/gi) || []).length;
+    const count = (tag.match(/\bclass\s*=/gi) || []).length;
     assert.ok(count <= 1, 'duplicate class attribute: ' + tag.slice(0, 180));
   }
 });
