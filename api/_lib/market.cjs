@@ -1,9 +1,17 @@
 'use strict';
 function positiveFinite(value) {
-  const number = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(number) && number > 0 ? number : null;
+  let number;
+  if (typeof value === 'number') {
+    number = value;
+  } else if (typeof value === 'string' && /^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(value.trim())) {
+    number = Number(value.trim());
+  } else {
+    return null;
+  }
+  return Number.isFinite(number) && number > 0 && number <= 1e12 ? number : null;
 }
 function median(values) {
+  if (!Array.isArray(values)) return null;
   const valid = values.map(positiveFinite).filter(value => value !== null).sort((a, b) => a - b);
   if (!valid.length) return null;
   const middle = Math.floor(valid.length / 2);
