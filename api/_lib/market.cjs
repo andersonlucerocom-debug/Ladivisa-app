@@ -3,7 +3,7 @@ function positiveFinite(value) {
   let number;
   if (typeof value === 'number') {
     number = value;
-  } else if (typeof value === 'string' && /^\\+?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(value.trim())) {
+  } else if (typeof value === 'string' && /^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())) {
     number = Number(value.trim());
   } else {
     return null;
