@@ -1,6 +1,5 @@
-'use strict';
-const https = require('node:https');
-const zlib = require('node:zlib');
+import https from 'node:https';
+import zlib from 'node:zlib';
 import marketUtils from './_lib/market.cjs';
 const { positiveFinite } = marketUtils;
 
