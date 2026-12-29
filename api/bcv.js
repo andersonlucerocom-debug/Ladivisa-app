@@ -1,7 +1,8 @@
 'use strict';
 const https = require('node:https');
 const zlib = require('node:zlib');
-const { positiveFinite } = require('./_lib/market.cjs');
+import marketUtils from './_lib/market.cjs';
+const { positiveFinite } = marketUtils;
 
 const ALLOWED_HOSTS = new Set(['www.bcv.org.ve', 'bcv.org.ve']);
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
