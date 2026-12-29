@@ -42,7 +42,9 @@ test('PWA manifest references the current vector icon and correct scope', () => 
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');
   assert.ok(manifest.icons.some(icon => icon.src === '/favicon.svg' && icon.sizes === 'any'));
-  assert.ok(manifest.icons.some(icon => icon.src === '/favicon.png' && icon.sizes === '1254x1254'));
+  assert.ok(manifest.icons.some(icon => icon.src === '/icon-192.png' && icon.sizes === '192x192'));
+  assert.ok(manifest.icons.some(icon => icon.src === '/icon-512.png' && icon.sizes === '512x512' && icon.purpose.includes('maskable')));
+  assert.equal(manifest.icons.some(icon => icon.src === '/favicon.png'), false);
 });
 
 test('service worker caches the extracted frontend assets and keeps API responses out of static cache', () => {
@@ -134,4 +136,43 @@ test('mobile notifications use the lightweight SVG icon', () => {
   assert.ok(app.includes("icon: '/favicon.svg'"));
   assert.ok(app.includes("badge: '/favicon.svg'"));
   assert.equal(app.includes("icon: '/favicon.png'"), false);
+});
+
+
+test('the iOS home-screen icon is a dedicated 180px PNG', () => {
+  const html = read('index.html');
+  assert.match(html, /rel=["']apple-touch-icon["'][^>]*href=["']\\/apple-touch-icon\\.png["']/i);
+});
+
+test('PWA v7 caches a branded offline page and only essential application assets', () => {
+  const sw = read('sw.js');
+  assert.match(sw, /CACHE_NAME = 'ladivisa-static-v7'/);
+  assert.ok(sw.includes("const OFFLINE_URL = '/offline.html'"));
+  assert.ok(sw.includes("'/offline.html'"));
+  assert.ok(sw.includes("'/icon-192.png'"));
+  assert.ok(sw.includes("'/icon-512.png'"));
+  assert.ok(sw.includes("'/apple-touch-icon.png'"));
+  assert.ok(sw.includes('offlineNavigationFallback'));
+  assert.ok(sw.includes("cache.match('/offline.html')"));
+  assert.ok(sw.includes("url.pathname.startsWith('/api/')"));
+});
+
+test('offline fallback keeps the La Divisa identity and no inline styles or scripts', () => {
+  const html = read('offline.html');
+  assert.match(html, /lang=["']es-VE["']/);
+  assert.match(html, /Estás sin conexión/);
+  assert.match(html, /\/favicon.svg/);
+  assert.match(html, /\/styles.css/);
+  assert.match(html, /volver a La Divisa/i);
+  assert.equal(/\\sstyle\\s*=\\s*["']/i.test(html), false);
+  assert.equal(/<script\\b/i.test(html), false);
+});
+
+test('the calculator clearly marks stored rates when the device is offline', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('function hasCachedRateData()'));
+  assert.ok(app.includes('function showOfflineStatus()'));
+  assert.ok(app.includes('window.addEventListener(\'offline\''));
+  assert.ok(app.includes('Sin conexión · últimos datos guardados'));
+  assert.ok(app.includes('registration.update()'));
 });
