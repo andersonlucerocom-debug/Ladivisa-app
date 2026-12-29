@@ -44,13 +44,13 @@ export default async function handler(req, res) {
 
   for (const source of SOURCES) {
     try {
-      const rates = await fetchRates(source);
+      const result = await fetchRates(source);
       const fetchedAt = new Date().toISOString();
-      const providerUpdatedAt = payloadTime(source, rates);
       return res.status(200).json({
-        base: 'USD', rates,
+        base: 'USD',
+        rates: result.rates,
         source: source.includes('open.er-api.com') ? 'ExchangeRate-API (Open)' : 'ExchangeRate-API',
-        provider_updated_at: providerUpdatedAt,
+        provider_updated_at: result.providerUpdatedAt,
         fetched_at: fetchedAt,
         last_update: fetchedAt
       });
