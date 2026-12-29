@@ -4,9 +4,6 @@ const COINGECKO_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=tether,
 const REQUEST_TIMEOUT_MS = 7000;
 
 function setApiHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 }
