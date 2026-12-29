@@ -5,7 +5,7 @@ const CONFIG = {
   siteUrl: 'https://ladivisa-app.vercel.app',
   contactEmail: 'andersonlucero.com+ladivisa@gmail.com',           // ← tu correo para alianzas / publicidad
   whatsappNumber: '',                               // ← opcional: formato internacional sin "+", ej. 584121234567
-  binanceReferralUrl: 'https://www.binance.com/es/p2p' // ← pega aquí tu enlace de referido de Binance
+  binanceUrl: 'https://www.binance.com/es/p2p' // ← enlace externo a Binance P2P
 };
 
 /* Prefijo de las rutas /api: en local (file://) se usa el sitio publicado para poder probar */
@@ -19,13 +19,13 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 
 const CURRENCIES = [
   {code:'VES', name:'Bolívares (Bs)', flag:'🇻🇪'},
-  {code:'USD', name:'Dólar Oficial (BCV)', flag:'🇺🇸'},
+  {code:'USD', name:'Dólar Oficial', flag:'🇺🇸'},
   {code:'USD_PAR', name:'Dólar Paralelo', flag:'💱'},
   {code:'USD_PROM', name:'Dólar Promedio', flag:'⚖️'},
-  {code:'EUR', name:'Euro Oficial (BCV)', flag:'🇪🇺'},
-  {code:'CNY', name:'Yuan Chino (BCV)', flag:'🇨🇳'},
-  {code:'TRY', name:'Lira Turca (BCV)', flag:'🇹🇷'},
-  {code:'RUB', name:'Rublo Ruso (BCV)', flag:'🇷🇺'},
+  {code:'EUR', name:'Euro Oficial', flag:'🇪🇺'},
+  {code:'CNY', name:'Yuan Chino', flag:'🇨🇳'},
+  {code:'TRY', name:'Lira Turca', flag:'🇹🇷'},
+  {code:'RUB', name:'Rublo Ruso', flag:'🇷🇺'},
   {code:'USDT', name:'USDT · Tether', flag:'₮'},
   {code:'USDC', name:'USDC · USD Coin', flag:'Ⓤ'},
   {code:'BRL', name:'Real Brasileño', flag:'🇧🇷'},
@@ -53,10 +53,10 @@ const PRESETS = { VES:[100, 500, 1000, 5000, 10000, 50000], COP:BIG, CLP:BIG, AR
 
 /* Tarjetas de tasas */
 const MAIN_CARDS = [
-  {key:'bcv',      code:'USD',      flag:'🇺🇸', name:'Dólar BCV'},
+  {key:'bcv',      code:'USD',      flag:'🇺🇸', name:'Dólar Oficial'},
   {key:'paralelo', code:'USD_PAR',  flag:'💱', name:'Dólar Paralelo'},
   {key:'prom',     code:'USD_PROM', flag:'⚖️', name:'Dólar Promedio'},
-  {key:'eur',      code:'EUR',      flag:'🇪🇺', name:'Euro BCV'},
+  {key:'eur',      code:'EUR',      flag:'🇪🇺', name:'Euro Oficial'},
   {key:'usdt',     code:'USDT',     flag:'₮',  name:'USDT · Tether'},
   {key:'usdc',     code:'USDC',     flag:'Ⓤ',  name:'USDC · USD Coin'}
 ];
@@ -655,7 +655,7 @@ function subFor(d){
       return stalePrefix('market') + sourceLabel(raw.paralelo, 'Mercado P2P') +
         (raw.paralelo?.methodology ? ' · referencia calculada' : '');
     case 'prom':
-      return 'Media aritmética entre BCV y referencia paralela disponible';
+      return 'Media aritmética entre referencia oficial y referencia paralela disponible';
     case 'usdt':
       return stalePrefix('crypto') + sourceLabel(raw.usdt, 'Fuente cripto') + ' · convertido con ' + (raw.paralelo?.source || raw.bcv?.source || 'referencia VES/USD');
     case 'usdc':
@@ -706,7 +706,7 @@ function renderGapAndSummary(){
   const parts = [];
   if(b){
     const today = new Date().toLocaleDateString('es-VE', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
-    parts.push(`Hoy, ${today}, el Dólar BCV se muestra en Bs ${fmt(b)}.`);
+    parts.push(`Hoy, ${today}, la referencia oficial del dólar se muestra en Bs ${fmt(b)}.`);
   }
   if(p){
     const source = raw.paralelo?.source || 'fuente no identificada';
@@ -1023,10 +1023,12 @@ window.addEventListener('appinstalled', () => {
 function setupFooter(){
   $('year').textContent = new Date().getFullYear();
   $('adsEmail').href = 'mailto:' + CONFIG.contactEmail + '?subject=' + encodeURIComponent('Alianza comercial La Divisa');
-  $('binanceLink').href = CONFIG.binanceReferralUrl;
-  if(CONFIG.whatsappNumber){
+  $('binanceLink').href = CONFIG.binanceUrl;
+  const whatsappDigits = String(CONFIG.whatsappNumber || '').replace(/\\D/g, '');
+  if(/^\\d{8,15}$/.test(whatsappDigits)){
     const w = $('adsWhatsApp');
-    w.href = 'https://wa.me/' + CONFIG.whatsappNumber + '?text=' + encodeURIComponent('Hola, me interesa una alianza comercial / publicidad en La Divisa.');
+    w.href = 'https://wa.me/' + whatsappDigits + '?text=' + encodeURIComponent('Hola, me interesa una alianza comercial / publicidad en La Divisa.');
+    w.hidden = false;
     w.classList.remove('is-hidden');
     w.classList.add('is-visible');
   }
@@ -1135,8 +1137,8 @@ function marketNotifs(){
   return [
     { ok: !!(bcv && par), title: '💱 ¿Ya viste cómo están las referencias?', body: `${officialLabel} en Bs ${fmt(bcv)} · referencia P2P en Bs ${fmt(par)}. Comprueba la fuente antes de operar.` },
     { ok: !!usdt, title: '₮ Así cotiza el USDT hoy en Venezuela', body: `1 USDT = Bs ${fmt(usdt)}. Toca para abrir la calculadora.` },
-    { ok: true, title: '⚖️ ¿Vas a cobrar o pagar hoy?', body: 'Revisa el Dólar BCV, Paralelo y Promedio antes de cerrar tu operación.' },
-    { ok: true, title: '📊 Actualización del mercado cambiario', body: 'Consulta las tasas oficiales del BCV y divisas internacionales en La Divisa.' },
+    { ok: true, title: '⚖️ ¿Vas a cobrar o pagar hoy?', body: 'Revisa la referencia oficial, la paralela y el promedio antes de cerrar tu operación.' },
+    { ok: true, title: '📊 Actualización del mercado cambiario', body: 'Consulta las referencias oficiales disponibles y las divisas internacionales en La Divisa.' },
     { ok: !!prom, title: '⚖️ Dólar Promedio de hoy', body: `Promedio entre BCV y Paralelo: Bs ${fmt(prom)}. Revísalo antes de fijar precios.` },
     { ok: !!eur, title: '🇪🇺 Referencia del euro', body: `1 Euro = Bs ${fmt(eur)}. Comprueba la fuente y la fecha mostradas en La Divisa.` }
   ];
