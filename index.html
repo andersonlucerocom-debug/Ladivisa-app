@@ -79,9 +79,9 @@
       "audience": { "@type": "Audience", "audienceType": "Personas y comerciantes en Venezuela", "geographicArea": { "@type": "Country", "name": "Venezuela" } },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
       "featureList": [
-        "Tasa de referencia del dólar publicada por el BCV, con fecha de valor",
+        "Tasa oficial de referencia para el dólar, con fuente, fecha de valor y hora de consulta",
         "Referencia P2P calculada a partir de anuncios de Binance, con fuente de respaldo identificada",
-        "Dólar Promedio entre BCV y Paralelo",
+        "Dólar Promedio entre la referencia oficial y la referencia paralela",
         "Euro, USDT y USDC convertidos a bolívares con referencias identificadas",
         "Calculadora entre más de 15 divisas",
         "Conversión de múltiples divisas y resumen para compartir",
@@ -107,12 +107,12 @@
         {
           "@type": "Question",
           "name": "¿Qué es el Dólar Promedio?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Es la media aritmética entre la tasa del Dólar BCV y la del Dólar Paralelo. Sirve como referencia intermedia al fijar precios o negociar." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Es la media aritmética entre la referencia oficial del dólar y la referencia paralela disponible. Sirve como indicador intermedio, no como una tasa publicada por una entidad." }
         },
         {
           "@type": "Question",
           "name": "¿Qué es la brecha cambiaria entre el BCV y el Paralelo?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Es la diferencia porcentual entre el Dólar Paralelo y el Dólar BCV. Si el paralelo cuesta más que el oficial, la brecha es positiva." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Es la diferencia porcentual entre la referencia paralela y la referencia oficial. Si la paralela cuesta más que la oficial, la brecha es positiva." }
         },
         {
           "@type": "Question",
@@ -235,7 +235,7 @@
       </div>
     </section>
 
-    <div class="gap-banner"><div class="label">Brecha BCV / Paralelo</div><div class="value" id="gapValue">—</div></div>
+    <div class="gap-banner"><div class="label">Brecha oficial / paralelo</div><div class="value" id="gapValue">—</div></div>
     <div id="fallbackNote" class="fallback-note is-hidden" role="alert"></div>
 
     <!-- Resumen citable (SEO / AI SEO) -->
@@ -287,11 +287,11 @@
         </details>
         <details>
           <summary><h3 class="faq-question">¿Qué es el USDT (Tether)?</h3></summary>
-          <p>Es una criptomoneda que equivale a un dólar digital. A nivel mundial sufre micro-variaciones que se reflejan en su precio exacto en bolívares al cruzarlo con la tasa paralela.</p>
+          <p>Es un activo digital diseñado para mantener una paridad cercana a 1 dólar estadounidense. Su precio de mercado puede variar; La Divisa lo expresa en bolívares usando la referencia USD y la tasa VES/USD identificadas en la tarjeta.</p>
         </details>
         <details>
           <summary><h3 class="faq-question">¿Qué es el USDC (USD Coin)?</h3></summary>
-          <p>Es una criptomoneda respaldada y auditada en EE.UU. Al igual que el USDT, tiene su propio comportamiento en la bolsa global independiente del billete físico.</p>
+          <p>Es una stablecoin vinculada al dólar estadounidense. Su precio de mercado puede desviarse de esa paridad y no representa un billete físico ni una tasa oficial.</p>
         </details>
         <details>
           <summary><h3 class="faq-question">¿Cómo uso la calculadora de La Divisa?</h3></summary>
@@ -318,18 +318,18 @@
         <p>Publicidad, patrocinios y alianzas con comercios, casas de cambio y plataformas de pago. Hablemos de un espacio para tu marca en La Divisa.</p>
         <div class="promo-actions">
           <a class="btn-gold" id="adsEmail" href="mailto:andersonlucero.com+ladivisa@gmail.com?subject=Alianza%20comercial%20La%20Divisa">Anunciar en La Divisa</a>
-          <a class="btn-ghost" id="adsWhatsApp" class="btn-ghost whatsapp-link is-hidden" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a id="adsWhatsApp" class="btn-ghost whatsapp-link is-hidden" href="#" hidden target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
       </aside>
 
       <aside class="promo-card" aria-labelledby="binanceTitle">
-        <span class="promo-badge">Publicidad · Enlace de referido</span>
+        <span class="promo-badge">Publicidad · Enlace externo</span>
         <h3 id="binanceTitle">Compra USDT en Binance P2P</h3>
         <p>Cambia dólares y bolívares de persona a persona con la plataforma de referencia del mercado paralelo.</p>
         <div class="promo-actions">
           <a class="btn-ghost" id="binanceLink" href="https://www.binance.com/es/p2p" target="_blank" rel="sponsored nofollow noopener noreferrer">Ir a Binance P2P ↗</a>
         </div>
-        <p class="disclosure">Es un enlace de referido: La Divisa podría recibir una comisión sin costo adicional para ti.</p>
+        <p class="disclosure">Enlace externo a Binance P2P. La Divisa no gestiona operaciones ni garantiza las ofertas o precios que aparecen en esa plataforma. Verifica siempre las condiciones antes de operar.</p>
       </aside>
     </div>
 
