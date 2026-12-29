@@ -1139,7 +1139,7 @@ function marketNotifs(){
     { ok: !!usdt, title: '₮ Así cotiza el USDT hoy en Venezuela', body: `1 USDT = Bs ${fmt(usdt)}. Toca para abrir la calculadora.` },
     { ok: true, title: '⚖️ ¿Vas a cobrar o pagar hoy?', body: 'Revisa la referencia oficial, la paralela y el promedio antes de cerrar tu operación.' },
     { ok: true, title: '📊 Actualización del mercado cambiario', body: 'Consulta las referencias oficiales disponibles y las divisas internacionales en La Divisa.' },
-    { ok: !!prom, title: '⚖️ Dólar Promedio de hoy', body: `Promedio entre BCV y Paralelo: Bs ${fmt(prom)}. Revísalo antes de fijar precios.` },
+    { ok: !!prom, title: '⚖️ Dólar Promedio de hoy', body: `Promedio entre la referencia oficial y la paralela: Bs ${fmt(prom)}. Revísalo antes de fijar precios.` },
     { ok: !!eur, title: '🇪🇺 Referencia del euro', body: `1 Euro = Bs ${fmt(eur)}. Comprueba la fuente y la fecha mostradas en La Divisa.` }
   ];
 }
