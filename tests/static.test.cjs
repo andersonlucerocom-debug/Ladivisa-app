@@ -126,12 +126,12 @@ test('shared quotes identify the actual provider instead of hardcoding the BCV l
   assert.ok(app.includes("const sourceLine = uniqueDetails.length ? '\\nFuentes: '"));
   assert.ok(app.includes("conversión VES/USD: "));
   assert.ok(app.includes("): *$${fmt(bs / rate)}*"));
-  assert.doesNotMatch(app, /tiers = \\[\\['🏛️ BCV'/);
+  assert.equal(app.includes("tiers = [['🏛️ BCV'"), false);
 });
 
 test('mobile notifications use the lightweight SVG icon', () => {
   const app = read('app.js');
-  assert.match(app, /icon: '\\/favicon\\.svg'/);
-  assert.match(app, /badge: '\\/favicon\\.svg'/);
-  assert.doesNotMatch(app, /icon: '\\/favicon\\.png'/);
+  assert.ok(app.includes("icon: '/favicon.svg'"));
+  assert.ok(app.includes("badge: '/favicon.svg'"));
+  assert.equal(app.includes("icon: '/favicon.png'"), false);
 });
