@@ -59,3 +59,37 @@ test('robots and sitemap point to the canonical public page', () => {
   assert.ok(robots.includes('https://ladivisa-app.vercel.app/sitemap.xml'));
   assert.ok(sitemap.includes('<loc>https://ladivisa-app.vercel.app/</loc>'));
 });
+
+
+test('optional WhatsApp contact is not rendered as a dead link when no number is configured', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const tag = html.match(/<a\\b[^>]*id=["']adsWhatsApp["'][^>]*>/i);
+  assert.ok(tag, 'WhatsApp contact anchor should exist for optional configuration');
+  assert.match(tag[0], /\\bhidden(?:\\s|>)/);
+  assert.match(tag[0], /class=["'][^"']*\\bis-hidden\\b/);
+  assert.doesNotMatch(tag[0], /\\sclass=["'][^"']*["'][^>]*\\sclass=/i);
+  assert.match(app, /whatsappNumber:\s*''/);
+  assert.match(app, /replace\\(/);
+  assert.match(app, /if\\(/);
+  assert.match(app, /w\\.hidden = false/);
+  assert.match(app, /w\\.classList\\.remove\\('is-hidden'\\)/);
+});
+
+test('finance explanations distinguish stablecoin price references from guaranteed parity', () => {
+  const html = read('index.html');
+  assert.match(html, /Es un activo digital diseñado para mantener una paridad cercana a 1 dólar estadounidense/);
+  assert.match(html, /Es una stablecoin vinculada al dólar estadounidense/);
+  assert.doesNotMatch(html, /respaldada y auditada en EE\\.UU/);
+  assert.doesNotMatch(html, /precio exacto en bolívares/);
+});
+
+test('Binance promotion does not claim referral commission for a generic P2P link', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  assert.match(html, /Publicidad · Enlace externo/);
+  assert.match(html, /La Divisa no gestiona operaciones ni garantiza las ofertas o precios/);
+  assert.doesNotMatch(html, /enlace de referido|podría recibir una comisión/i);
+  assert.match(app, /binanceUrl:\s*'https:\/\/www\\.binance\\.com\/es\/p2p'/);
+  assert.doesNotMatch(app, /binanceReferralUrl/);
+});
