@@ -72,8 +72,8 @@ test('optional WhatsApp contact is not rendered as a dead link when no number is
   assert.match(tag[0], /class=["'][^"']*\bis-hidden\b/);
   assert.doesNotMatch(tag[0], /\sclass=["'][^"']*["'][^>]*\sclass=/i);
   assert.match(app, /whatsappNumber:\s*''/);
-  assert.ok(app.includes("replace(/\D/g, '')"));
-  assert.ok(app.includes("if(/^\d{8,15}$/.test(whatsappDigits))"));
+  assert.match(app, /replace\\(\\/\\\\D\\/g, ''\\)/);
+  assert.match(app, /if\\(\\/\\^\\\\d\\{8,15\\}\\$\\/\\.test\\(whatsappDigits\\)\\)/);
   assert.ok(app.includes("w.hidden = false"));
   assert.ok(app.includes("w.classList.remove('is-hidden')"));
 });
