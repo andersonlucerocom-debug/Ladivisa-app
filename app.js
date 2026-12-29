@@ -482,13 +482,31 @@ $('resetBtn').addEventListener('click', () => {
    ===================================================================== */
 function currentShareText(){
   const f = byCode(activeFromCode), t = byCode(activeToCode);
-  return `💱 La Divisa\n${symbolFor(activeFromCode)} ${$('fromAmount').value} ${f.name} = ${symbolFor(activeToCode)} ${$('toAmount').value} ${t.name}\nConsulta en vivo: ${CONFIG.siteUrl}`;
+  const sourceFor = code => {
+    if(code === 'USD') return raw.bcv?.source;
+    if(code === 'EUR') return raw.eur?.source;
+    if(code === 'USD_PAR') return raw.paralelo?.source;
+    if(code === 'USDT' || code === 'USDC') return (code === 'USDT' ? raw.usdt : raw.usdc)?.source;
+    if(FIAT_FROM_USD.includes(code)) return globalFiatMeta.source;
+    return '';
+  };
+  const details = [sourceFor(activeFromCode), sourceFor(activeToCode)].filter(Boolean);
+  const uniqueDetails = [...new Set(details)];
+  const sourceLine = uniqueDetails.length ? '\\nFuentes: ' + uniqueDetails.join(' · ') : '';
+  return `💱 La Divisa\n${symbolFor(activeFromCode)} ${$('fromAmount').value} ${f.name} = ${symbolFor(activeToCode)} ${$('toAmount').value} ${t.name}${sourceLine}\nTasas referenciales · ${CONFIG.siteUrl}`;
 }
 
 function buildQuote(){
   const code = activeFromCode;
   const amount = readField($('fromAmount'));
-  const tiers = [['🏛️ BCV', rates.USD], ['🔶 Paralelo', rates.USD_PAR], ['⚖️ Promedio', rates.USD_PROM]].filter(t => t[1]);
+  const officialSource = raw.bcv?.source || 'Fuente oficial no disponible';
+  const officialLabel = officialSource === 'BCV (Oficial)' ? 'BCV oficial' : officialSource;
+  const parallelLabel = raw.paralelo?.source || 'Referencia paralela';
+  const tiers = [
+    [officialLabel, rates.USD],
+    [parallelLabel, rates.USD_PAR],
+    ['Promedio de referencias', rates.USD_PROM]
+  ].filter(t => t[1]);
   if(!amount || !tiers.length || !rates[code]) return null;
 
   const when = new Date().toLocaleString('es-VE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
@@ -503,9 +521,9 @@ function buildQuote(){
     const origin = code === 'VES' ? `*Bs ${fmt(amount)}*` : `*${sym} ${fmt(amount)}* (${byCode(code).name})`;
     if(code !== 'VES') lines.push(`${origin} = *Bs ${fmt(bs)}*`, '');
     else lines.push(`${origin} equivalen a:`);
-    tiers.forEach(([label, rate]) => lines.push(`${label} (${fmt(rate)}): *$${fmt(bs / rate)}*`));
+    tiers.forEach(([label, rate]) => lines.push(`${label} (${fmt(rate)}): *${fmt(bs / rate)}*`));
   }
-  lines.push('', '_Tasas referenciales_', CONFIG.siteUrl);
+  lines.push('', '_Tasas referenciales · fuentes visibles en La Divisa_', CONFIG.siteUrl);
   return lines.join('\n');
 }
 
@@ -1065,9 +1083,9 @@ async function sendMobileNotification(title, body, tag, url){
   if(!notifGranted()) return;
   try{
     const reg = await withTimeout(navigator.serviceWorker.ready, 3000);
-    return await reg.showNotification(title, { body, icon: '/favicon.png', badge: '/favicon.png', tag, renotify: true, data: { url } });
+    return await reg.showNotification(title, { body, icon: '/favicon.svg', badge: '/favicon.svg', tag, renotify: true, data: { url } });
   }catch(e){
-    try{ return new Notification(title, { body, icon: '/favicon.png', tag }); }
+    try{ return new Notification(title, { body, icon: '/favicon.svg', tag }); }
     catch(err){ console.warn('No se pudo mostrar la notificación', err); }
   }
 }
@@ -1139,7 +1157,7 @@ function marketNotifs(){
     { ok: !!usdt, title: '₮ Así cotiza el USDT hoy en Venezuela', body: `1 USDT = Bs ${fmt(usdt)}. Toca para abrir la calculadora.` },
     { ok: true, title: '⚖️ ¿Vas a cobrar o pagar hoy?', body: 'Revisa la referencia oficial, la paralela y el promedio antes de cerrar tu operación.' },
     { ok: true, title: '📊 Actualización del mercado cambiario', body: 'Consulta las referencias oficiales disponibles y las divisas internacionales en La Divisa.' },
-    { ok: !!prom, title: '⚖️ Dólar Promedio de hoy', body: `Promedio entre la referencia oficial y la paralela: Bs ${fmt(prom)}. Revísalo antes de fijar precios.` },
+    { ok: !!prom, title: '⚖️ Dólar Promedio de hoy', body: `Media aritmética entre referencia oficial y paralela: Bs ${fmt(prom)}. Revisa las fuentes antes de fijar precios.` },
     { ok: !!eur, title: '🇪🇺 Referencia del euro', body: `1 Euro = Bs ${fmt(eur)}. Comprueba la fuente y la fecha mostradas en La Divisa.` }
   ];
 }
