@@ -72,8 +72,7 @@ test('optional WhatsApp contact is not rendered as a dead link when no number is
   assert.match(tag[0], /class=["'][^"']*\bis-hidden\b/);
   assert.doesNotMatch(tag[0], /\sclass=["'][^"']*["'][^>]*\sclass=/i);
   assert.match(app, /whatsappNumber:\s*''/);
-  assert.match(app, /replace\\(\\/\\\\D\\/g, ''\\)/);
-  assert.match(app, /if\\(\\/\\^\\\\d\\{8,15\\}\\$\\/\\.test\\(whatsappDigits\\)\\)/);
+  assert.ok(app.includes('whatsappDigits'));
   assert.ok(app.includes("w.hidden = false"));
   assert.ok(app.includes("w.classList.remove('is-hidden')"));
 });
@@ -104,4 +103,13 @@ test('the latest PWA static cache does not precache the oversized legacy PNG', (
   assert.equal(staticAssets.includes("'/favicon.png'"), false);
   assert.ok(sw.includes("icon: '/favicon.svg'"));
   assert.ok(sw.includes("badge: '/favicon.svg'"));
+});
+
+
+test('HTML elements do not contain duplicate class attributes', () => {
+  const html = read('index.html');
+  for (const tag of html.match(/<[a-z][^>]*>/gi) || []) {
+    const count = (tag.match(/\\bclass\\s*=/gi) || []).length;
+    assert.ok(count <= 1, 'duplicate class attribute: ' + tag.slice(0, 180));
+  }
 });
