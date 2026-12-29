@@ -27,7 +27,10 @@ async function fetchRates(url) {
     const payload = await response.json();
     const rates = normalizeRates(payload && payload.rates);
     if (!rates) throw new Error('Proveedor de divisas devolvió tasas inválidas');
-    return rates;
+    return {
+      rates,
+      providerUpdatedAt: payload && (payload.time_last_update_utc || payload.time_last_update || null)
+    };
   } finally { clearTimeout(timer); }
 }
 
@@ -42,10 +45,14 @@ export default async function handler(req, res) {
   for (const source of SOURCES) {
     try {
       const rates = await fetchRates(source);
+      const fetchedAt = new Date().toISOString();
+      const providerUpdatedAt = payloadTime(source, rates);
       return res.status(200).json({
         base: 'USD', rates,
         source: source.includes('open.er-api.com') ? 'ExchangeRate-API (Open)' : 'ExchangeRate-API',
-        last_update: new Date().toISOString()
+        provider_updated_at: providerUpdatedAt,
+        fetched_at: fetchedAt,
+        last_update: fetchedAt
       });
     } catch (error) {
       console.warn('Fuente de tasas internacionales no disponible:', error.message);
