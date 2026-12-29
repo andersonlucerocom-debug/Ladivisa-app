@@ -103,9 +103,11 @@ test('Binance promotion does not claim referral commission for a generic P2P lin
 
 test('the latest PWA static cache does not precache the oversized legacy PNG', () => {
   const sw = read('sw.js');
-  assert.match(sw, /CACHE_NAME = 'ladivisa-static-v6'/);
-  const staticAssets = sw.match(/const STATIC_ASSETS = new Set\(\[([^\]]+)\]\)/)?.[1] || '';
-  assert.ok(staticAssets.includes("'/favicon.svg'"));
+  assert.match(sw, /CACHE_NAME = 'ladivisa-static-v7'/);
+  const staticAssets = sw.match(/const OPTIONAL_ASSETS = \[([\\s\\S]*?)\]/)?.[1] || '';
+  assert.ok(staticAssets.includes("'/icon-192.png'"));
+  assert.ok(staticAssets.includes("'/icon-512.png'"));
+  assert.ok(staticAssets.includes("'/apple-touch-icon.png'"));
   assert.equal(staticAssets.includes("'/favicon.png'"), false);
   assert.ok(sw.includes("icon: '/favicon.svg'"));
   assert.ok(sw.includes("badge: '/favicon.svg'"));
@@ -141,7 +143,7 @@ test('mobile notifications use the lightweight SVG icon', () => {
 
 test('the iOS home-screen icon is a dedicated 180px PNG', () => {
   const html = read('index.html');
-  assert.match(html, /rel=["']apple-touch-icon["'][^>]*href=["']\\/apple-touch-icon\\.png["']/i);
+  assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"'));
 });
 
 test('PWA v7 caches a branded offline page and only essential application assets', () => {
@@ -153,7 +155,7 @@ test('PWA v7 caches a branded offline page and only essential application assets
   assert.ok(sw.includes("'/icon-512.png'"));
   assert.ok(sw.includes("'/apple-touch-icon.png'"));
   assert.ok(sw.includes('offlineNavigationFallback'));
-  assert.ok(sw.includes("cache.match('/offline.html')"));
+  assert.ok(sw.includes('cache.match(OFFLINE_URL)'));
   assert.ok(sw.includes("url.pathname.startsWith('/api/')"));
 });
 
@@ -164,8 +166,8 @@ test('offline fallback keeps the La Divisa identity and no inline styles or scri
   assert.match(html, /\/favicon.svg/);
   assert.match(html, /\/styles.css/);
   assert.match(html, /volver a La Divisa/i);
-  assert.equal(/\\sstyle\\s*=\\s*["']/i.test(html), false);
-  assert.equal(/<script\\b/i.test(html), false);
+  assert.equal(html.includes(' style='), false);
+  assert.equal(html.includes('<script'), false);
 });
 
 test('the calculator clearly marks stored rates when the device is offline', () => {
