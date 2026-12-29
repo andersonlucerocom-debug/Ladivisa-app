@@ -1,13 +1,32 @@
-const CACHE_NAME = 'ladivisa-static-v6';
+const CACHE_NAME = 'ladivisa-static-v7';
 const META_CACHE = 'ladivisa-meta';
 const APP_CACHE_PREFIX = 'ladivisa-';
-const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.svg', '/styles.css', '/app.js']);
+const OFFLINE_URL = '/offline.html';
+const CORE_ASSETS = [
+  '/',
+  '/index.html',
+  OFFLINE_URL,
+  '/manifest.json',
+  '/favicon.svg',
+  '/styles.css',
+  '/app.js'
+];
+const OPTIONAL_ASSETS = [
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png'
+];
+const STATIC_ASSETS = new Set([...CORE_ASSETS, ...OPTIONAL_ASSETS]);
 const ALLOWED_NOTIFICATION_HASHES = new Set(['', '#convertidor', '#adsTitle']);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(Array.from(STATIC_ASSETS));
+    // A broken optional icon must not prevent the application shell from installing.
+    await cache.addAll(CORE_ASSETS);
+    await Promise.all(OPTIONAL_ASSETS.map(asset =>
+      cache.add(asset).catch(() => null)
+    ));
     await self.skipWaiting();
   })());
 });
@@ -28,6 +47,14 @@ function shouldCache(request, url) {
   return request.mode === 'navigate' || STATIC_ASSETS.has(url.pathname);
 }
 
+async function offlineNavigationFallback(cache, request) {
+  return (await cache.match(request, { ignoreSearch: true })) ||
+    (await cache.match('/')) ||
+    (await cache.match('/index.html')) ||
+    (await cache.match(OFFLINE_URL)) ||
+    Response.error();
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
@@ -44,14 +71,16 @@ self.addEventListener('fetch', event => {
         }
         return response;
       } catch {
-        return (await cache.match(request)) || (await cache.match('/index.html')) || Response.error();
+        return offlineNavigationFallback(cache, request);
       }
     }
 
     const cached = await cache.match(request);
     if (cached) {
       event.waitUntil(fetch(request).then(response => {
-        if (response && response.ok && response.type === 'basic') return cache.put(request, response.clone());
+        if (response && response.ok && response.type === 'basic') {
+          return cache.put(request, response.clone());
+        }
       }).catch(() => {}));
       return cached;
     }
@@ -110,7 +139,7 @@ self.addEventListener('periodicsync', event => {
       const current = Number(data && data.usd);
       const valueDate = typeof data?.fechaValor === 'string' ? data.fechaValor : '';
       // El aviso se reserva para publicaciones leídas directamente del BCV.
-      if (data?.source !== 'BCV (Oficial)' || !/^\d{4}-\d{2}-\d{2}$/.test(valueDate)) return;
+      if (data?.source !== 'BCV (Oficial)' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(valueDate)) return;
       if (!Number.isFinite(current) || current <= 0) return;
 
       const meta = await caches.open(META_CACHE);
