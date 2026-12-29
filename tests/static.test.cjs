@@ -83,6 +83,10 @@ test('finance explanations distinguish stablecoin price references from guarante
   assert.match(html, /Es una stablecoin vinculada al dólar estadounidense/);
   assert.doesNotMatch(html, /respaldada y auditada en EE\.UU/);
   assert.doesNotMatch(html, /precio exacto en bolívares/);
+  assert.doesNotMatch(html, /media aritmética entre la tasa del Dólar BCV y la del Dólar Paralelo/i);
+  assert.doesNotMatch(html, /diferencia porcentual entre el Dólar Paralelo y el Dólar BCV/i);
+  assert.match(html, /referencia oficial del dólar y la referencia paralela disponible/i);
+
 });
 
 test('Binance promotion does not claim referral commission for a generic P2P link', () => {
