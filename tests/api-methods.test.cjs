@@ -28,6 +28,7 @@ test('read-only API endpoints reject methods other than GET and OPTIONS', async 
     assert.equal(res.statusCode, 405);
     assert.equal(res.body.error, 'Método no permitido');
     assert.match(res.headers.allow, /GET/);
+    assert.equal(res.headers['access-control-allow-origin'], undefined);
   }
 });
 
@@ -43,5 +44,6 @@ test('read-only API endpoints answer CORS preflight without calling providers', 
     await module.default({ method: 'OPTIONS' }, res);
     assert.equal(res.statusCode, 204);
     assert.equal(res.ended, true);
+    assert.equal(res.headers['access-control-allow-origin'], undefined);
   }
 });
