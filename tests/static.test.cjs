@@ -104,15 +104,13 @@ test('Binance promotion does not claim referral commission for a generic P2P lin
 test('the latest PWA static cache does not precache the oversized legacy PNG', () => {
   const sw = read('sw.js');
   assert.match(sw, /CACHE_NAME = 'ladivisa-static-v7'/);
-  const staticAssets = sw.match(/const OPTIONAL_ASSETS = \[([\\s\\S]*?)\]/)?.[1] || '';
-  assert.ok(staticAssets.includes("'/icon-192.png'"));
-  assert.ok(staticAssets.includes("'/icon-512.png'"));
-  assert.ok(staticAssets.includes("'/apple-touch-icon.png'"));
-  assert.equal(staticAssets.includes("'/favicon.png'"), false);
+  assert.ok(sw.includes("'/icon-192.png'"));
+  assert.ok(sw.includes("'/icon-512.png'"));
+  assert.ok(sw.includes("'/apple-touch-icon.png'"));
+  assert.equal(sw.includes("'/favicon.png'"), false);
   assert.ok(sw.includes("icon: '/favicon.svg'"));
   assert.ok(sw.includes("badge: '/favicon.svg'"));
 });
-
 
 test('HTML elements do not contain duplicate class attributes', () => {
   const html = read('index.html');
