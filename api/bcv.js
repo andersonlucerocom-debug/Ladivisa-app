@@ -1,4 +1,7 @@
 import https from 'node:https';
+import tls from 'node:tls';
+import { X509Certificate } from 'node:crypto';
+import bcvIntermediateCa from './_lib/bcv-sectigo-ov-r36.cjs';
 import zlib from 'node:zlib';
 import marketUtils from './_lib/market.cjs';
 import bcvParser from './_lib/bcv-parser.cjs';
@@ -9,6 +12,27 @@ const ALLOWED_HOSTS = new Set(['www.bcv.org.ve', 'bcv.org.ve']);
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 3;
+const BCV_INTERMEDIATE_SHA256 = '65:42:D1:76:BE:D5:0F:19:3C:0C:E2:97:AE:44:EC:D8:A0:A8:6B:EC:2E:DE:68:27:69:34:40:59:B4:E7:85:30';
+let bcvAgent = null;
+
+function getBcvAgent() {
+  if (bcvAgent) return bcvAgent;
+  const certificate = new X509Certificate(bcvIntermediateCa);
+  if (certificate.fingerprint256.toUpperCase() !== BCV_INTERMEDIATE_SHA256 ||
+      certificate.ca !== true ||
+      !certificate.subject.includes('Sectigo Public Server Authentication CA OV R36')) {
+    throw new Error('El certificado intermedio fijado para el BCV no coincide con su huella esperada');
+  }
+  // Trust only the pinned issuing CA in addition to Node's normal public roots.
+  // This agent is used exclusively for the allow-listed BCV hosts below.
+  bcvAgent = new https.Agent({
+    ca: [...tls.rootCertificates, bcvIntermediateCa],
+    rejectUnauthorized: true,
+    minVersion: 'TLSv1.2',
+    keepAlive: true
+  });
+  return bcvAgent;
+}
 
 function setApiHeaders(res) {
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=60');
@@ -34,7 +58,12 @@ function fetchHtml(inputUrl, redirects = 0) {
     let settled = false;
     const fail = error => { if (!settled) { settled = true; reject(error); } };
 
+    let agent;
+    try { agent = getBcvAgent(); }
+    catch (error) { fail(error); return; }
+
     const request = https.get(url, {
+      agent,
       timeout: REQUEST_TIMEOUT_MS,
       headers: {
         'User-Agent': 'LaDivisaRateFetcher/1.0 (+https://ladivisa-app.vercel.app)',
