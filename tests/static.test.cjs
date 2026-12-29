@@ -43,7 +43,7 @@ test('PWA manifest references the current vector icon and correct scope', () => 
   assert.equal(manifest.scope, '/');
   assert.ok(manifest.icons.some(icon => icon.src === '/favicon.svg' && icon.sizes === 'any'));
   assert.ok(manifest.icons.some(icon => icon.src === '/icon-192.png' && icon.sizes === '192x192'));
-  assert.ok(manifest.icons.some(icon => icon.src === '/icon-512.png' && icon.sizes === '512x512' && icon.purpose.includes('maskable')));
+  assert.ok(manifest.icons.some(icon => icon.src === '/icon-512.png' && icon.sizes === '512x512' && icon.purpose === 'any'));
   assert.equal(manifest.icons.some(icon => icon.src === '/favicon.png'), false);
 });
 
