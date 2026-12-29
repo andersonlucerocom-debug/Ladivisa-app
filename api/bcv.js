@@ -1,54 +1,122 @@
-const https = require('https');
-const http = require('http');
-const crypto = require('crypto');
-const zlib = require('zlib');
+'use strict';
+const https = require('node:https');
+const zlib = require('node:zlib');
+const { positiveFinite } = require('./_lib/market.cjs');
 
-const bcvAgent = new https.Agent({
-  rejectUnauthorized: false,
-  secureOptions: crypto.constants.SSL_OP_LEGACY_SERVER_CONNECT
-});
+const ALLOWED_HOSTS = new Set(['www.bcv.org.ve', 'bcv.org.ve']);
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const REQUEST_TIMEOUT_MS = 8000;
+const MAX_REDIRECTS = 3;
 
-function fetchHtml(url, ms = 8000, redirects = 0) {
+function setApiHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=60');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+}
+
+function validateBcvUrl(input) {
+  const url = new URL(input);
+  if (url.protocol !== 'https:' || !ALLOWED_HOSTS.has(url.hostname.toLowerCase()) ||
+      (url.port && url.port !== '443') || url.username || url.password) {
+    throw new Error('Destino BCV no autorizado');
+  }
+  return url;
+}
+
+function fetchHtml(inputUrl, redirects = 0) {
+  let url;
+  try { url = validateBcvUrl(inputUrl); }
+  catch (error) { return Promise.reject(error); }
+  if (redirects > MAX_REDIRECTS) return Promise.reject(new Error('Se excedió el máximo de redirecciones'));
+
   return new Promise((resolve, reject) => {
-    if (redirects > 4) return reject(new Error('Demasiadas redirecciones'));
-    const client = url.startsWith('https') ? https : http;
-    const options = {
-      timeout: ms,
+    let settled = false;
+    const fail = error => { if (!settled) { settled = true; reject(error); } };
+
+    const request = https.get(url, {
+      timeout: REQUEST_TIMEOUT_MS,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'es-VE,es;q=0.9,en;q=0.8',
+        'User-Agent': 'LaDivisaRateFetcher/1.0 (+https://ladivisa-app.vercel.app)',
+        'Accept': 'text/html,application/xhtml+xml',
+        'Accept-Language': 'es-VE,es;q=0.9',
         'Accept-Encoding': 'gzip, deflate, br',
         'Cache-Control': 'no-cache'
       }
-    };
-    if (url.startsWith('https')) options.agent = bcvAgent;
-
-    const req = client.get(url, options, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        res.resume();
-        const nextUrl = new URL(res.headers.location, url).toString();
-        return resolve(fetchHtml(nextUrl, ms, redirects + 1));
-      }
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        res.resume();
-        return reject(new Error('HTTP ' + res.statusCode));
+    }, response => {
+      const status = response.statusCode || 0;
+      if (status >= 300 && status < 400 && response.headers.location) {
+        let nextUrl;
+        try { nextUrl = validateBcvUrl(new URL(response.headers.location, url).href); }
+        catch (error) { response.resume(); fail(error); return; }
+        response.resume();
+        settled = true;
+        fetchHtml(nextUrl.href, redirects + 1).then(resolve, reject);
+        return;
       }
 
-      let stream = res;
-      const enc = (res.headers['content-encoding'] || '').toLowerCase();
-      if (enc === 'gzip') stream = res.pipe(zlib.createGunzip());
-      else if (enc === 'deflate') stream = res.pipe(zlib.createInflate());
-      else if (enc === 'br') stream = res.pipe(zlib.createBrotliDecompress());
+      if (status < 200 || status >= 300) {
+        response.resume();
+        fail(new Error('Respuesta HTTP BCV: ' + status));
+        return;
+      }
+
+      const contentType = String(response.headers['content-type'] || '').toLowerCase();
+      if (!contentType.includes('text/html')) {
+        response.resume();
+        fail(new Error('Tipo de contenido BCV inesperado'));
+        return;
+      }
+
+      let stream = response;
+      const encoding = String(response.headers['content-encoding'] || '').toLowerCase();
+      try {
+        if (encoding === 'gzip') stream = response.pipe(zlib.createGunzip());
+        else if (encoding === 'deflate') stream = response.pipe(zlib.createInflate());
+        else if (encoding === 'br') stream = response.pipe(zlib.createBrotliDecompress());
+        else if (encoding && encoding !== 'identity') {
+          response.resume();
+          fail(new Error('Compresión BCV no soportada'));
+          return;
+        }
+      } catch (error) { response.destroy(); fail(error); return; }
 
       const chunks = [];
-      stream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
-      stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-      stream.on('error', reject);
+      let totalBytes = 0;
+      stream.on('data', chunk => {
+        totalBytes += chunk.length;
+        if (totalBytes > MAX_RESPONSE_BYTES) {
+          fail(new Error('La respuesta BCV excede el tamaño permitido'));
+          response.destroy();
+          stream.destroy();
+          return;
+        }
+        chunks.push(Buffer.from(chunk));
+      });
+      stream.on('end', () => {
+        if (settled) return;
+        settled = true;
+        resolve(Buffer.concat(chunks).toString('utf8'));
+      });
+      stream.on('error', fail);
     });
-    req.on('timeout', () => { req.destroy(); reject(new Error('Timeout BCV')); });
-    req.on('error', reject);
+
+    request.on('timeout', () => request.destroy(new Error('Tiempo de espera agotado al consultar el BCV')));
+    request.on('error', fail);
   });
+}
+
+async function fetchJson(url, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Proveedor de respaldo respondió HTTP ' + response.status);
+    const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('application/json')) throw new Error('El respaldo no devolvió JSON');
+    return await response.json();
+  } finally { clearTimeout(timer); }
 }
 
 function htmlToPlainText(html) {
@@ -56,68 +124,69 @@ function htmlToPlainText(html) {
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/ /gi, ' ')
-    .replace(/\s+/g, ' ');
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function parseCodeRate(plainText, code) {
-  const re = new RegExp(`\\b${code}\\s+([0-9]{1,3}(?:\\.[0-9]{3})*,[0-9]{4,8}|[0-9]+,[0-9]{4,8})\\b`, 'i');
-  const m = plainText.match(re);
-  if (!m) return null;
-  const val = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(val) ? val : null;
+  const expression = new RegExp('\\b' + code + '\\s+([0-9]{1,3}(?:\\.[0-9]{3})*,[0-9]{4,8}|[0-9]+,[0-9]{4,8})\\b', 'i');
+  const match = plainText.match(expression);
+  if (!match) return null;
+  return positiveFinite(Number(match[1].replace(/\./g, '').replace(',', '.')));
 }
 
 function parseFechaValor(plainText) {
-  const m = plainText.match(/Fecha\s+Valor:\s*([A-Za-zÁÉÍÓÚáéíóúñÑ]+,\s*\d{1,2}\s+(?:de\s+)?[A-Za-zÁÉÍÓÚáéíóúñÑ]+\s+(?:de\s+)?\d{4})/i);
-  return m ? m[1].trim() : '';
+  const match = plainText.match(/Fecha\s+Valor:\s*([A-Za-zÁÉÍÓÚáéíóúñÑ]+,\s*\d{1,2}\s+(?:de\s+)?[A-Za-zÁÉÍÓÚáéíóúñÑ]+\s+(?:de\s+)?\d{4})/i);
+  return match ? match[1].trim() : '';
 }
 
 module.exports = async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=60');
+  setApiHeaders(res);
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, OPTIONS');
+    return res.status(405).json({ error: 'Método no permitido' });
+  }
 
   try {
     const html = await fetchHtml('https://www.bcv.org.ve/');
-    const text = htmlToPlainText(html);
-
-    const usd = parseCodeRate(text, 'USD');
-    const eur = parseCodeRate(text, 'EUR');
-    const cny = parseCodeRate(text, 'CNY');
-    const tryRate = parseCodeRate(text, 'TRY');
-    const rub = parseCodeRate(text, 'RUB');
-
-    if (!usd) throw new Error('No se encontró el bloque USD en el texto del BCV');
+    const plainText = htmlToPlainText(html);
+    const rates = {
+      usd: parseCodeRate(plainText, 'USD'),
+      eur: parseCodeRate(plainText, 'EUR'),
+      cny: parseCodeRate(plainText, 'CNY'),
+      try: parseCodeRate(plainText, 'TRY'),
+      rub: parseCodeRate(plainText, 'RUB')
+    };
+    if (!rates.usd) throw new Error('No se pudo validar la tasa USD publicada por el BCV');
 
     return res.status(200).json({
       source: 'BCV (Oficial)',
-      fechaValor: parseFechaValor(text),
+      fechaValor: parseFechaValor(plainText),
       last_update: new Date().toISOString(),
-      usd,
-      eur,
-      cny,
-      try: tryRate,
-      rub
+      ...rates
     });
-  } catch (err) {
+  } catch (primaryError) {
     try {
-      const [rUsd, rEur] = await Promise.all([
-        fetch('https://ve.dolarapi.com/v1/dolares/oficial').then(r => r.json()),
-        fetch('https://ve.dolarapi.com/v1/euros/oficial').then(r => r.json())
+      const [usdData, eurData] = await Promise.all([
+        fetchJson('https://ve.dolarapi.com/v1/dolares/oficial'),
+        fetchJson('https://ve.dolarapi.com/v1/euros/oficial')
       ]);
+      const usd = positiveFinite(usdData && usdData.promedio);
+      const eur = positiveFinite(eurData && eurData.promedio);
+      if (!usd || !eur) throw new Error('El proveedor de respaldo devolvió tasas inválidas');
+
       return res.status(200).json({
-        source: 'BCV (Respaldo)',
-        bcv_error: err.message,
-        fechaValor: '',
-        last_update: rUsd.fechaActualizacion || new Date().toISOString(),
-        usd: rUsd.promedio,
-        eur: rEur.promedio,
-        cny: null,
-        try: null,
-        rub: null
+        source: 'DolarAPI (Respaldo)',
+        fechaValor: usdData.fechaActualizacion || '',
+        last_update: new Date().toISOString(),
+        usd, eur, cny: null, try: null, rub: null
       });
-    } catch (fallbackErr) {
-      return res.status(502).json({ error: 'No se pudo conectar con BCV ni respaldo', bcv_error: err.message });
+    } catch (fallbackError) {
+      console.error('BCV y respaldo no disponibles:', fallbackError.message);
+      return res.status(502).json({ error: 'No se pudieron obtener tasas oficiales verificables' });
     }
   }
 };

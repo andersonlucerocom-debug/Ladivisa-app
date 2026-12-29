@@ -1,90 +1,130 @@
-const CACHE_NAME = 'ladivisa-v3';
+const CACHE_NAME = 'ladivisa-static-v4';
 const META_CACHE = 'ladivisa-meta';
-const ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/favicon.png'
-];
+const APP_CACHE_PREFIX = 'ladivisa-';
+const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.png']);
+const ALLOWED_NOTIFICATION_HASHES = new Set(['', '#convertidor', '#adsTitle']);
 
-self.addEventListener('install', (e) => {
-  self.skipWaiting();
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(Array.from(STATIC_ASSETS));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE_NAME && k !== META_CACHE).map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key.startsWith(APP_CACHE_PREFIX) && key !== CACHE_NAME && key !== META_CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+function shouldCache(request, url) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return false;
+  if (url.pathname.startsWith('/api/') || request.headers.has('Authorization')) return false;
+  return request.mode === 'navigate' || STATIC_ASSETS.has(url.pathname);
+}
 
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (!shouldCache(request, url)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+
+    if (request.mode === 'navigate') {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && response.type === 'basic') {
+          event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
         }
-        return res;
-      })
-      .catch(() => caches.match(e.request))
-  );
-});
-
-self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
-  const targetPath = (e.notification.data && e.notification.data.url) || '/';
-  const targetUrl = new URL(targetPath, self.location.origin).href;
-
-  e.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-          return client.navigate(targetUrl).then((c) => (c ? c.focus() : client.focus()));
-        }
+        return response;
+      } catch {
+        return (await cache.match(request)) || (await cache.match('/index.html')) || Response.error();
       }
-      if (clients.openWindow) return clients.openWindow(targetUrl);
-    })
-  );
+    }
+
+    const cached = await cache.match(request);
+    if (cached) {
+      event.waitUntil(fetch(request).then(response => {
+        if (response && response.ok && response.type === 'basic') return cache.put(request, response.clone());
+      }).catch(() => {}));
+      return cached;
+    }
+
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === 'basic') {
+        event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+      }
+      return response;
+    } catch {
+      return Response.error();
+    }
+  })());
 });
 
-self.addEventListener('periodicsync', (e) => {
-  if (e.tag !== 'check-bcv-rate') return;
-  e.waitUntil((async () => {
+function safeNotificationUrl(path) {
+  try {
+    const url = new URL(typeof path === 'string' ? path : '/', self.location.origin);
+    if (url.origin !== self.location.origin) return new URL('/', self.location.origin);
+    if (!['/', '/index.html'].includes(url.pathname)) return new URL('/', self.location.origin);
+    if (!ALLOWED_NOTIFICATION_HASHES.has(url.hash)) return new URL('/', self.location.origin);
+    return url;
+  } catch {
+    return new URL('/', self.location.origin);
+  }
+}
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = safeNotificationUrl(event.notification.data && event.notification.data.url).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      try {
+        const clientUrl = new URL(client.url);
+        if (clientUrl.origin === self.location.origin && 'focus' in client) {
+          const navigated = await client.navigate(targetUrl);
+          return (navigated || client).focus();
+        }
+      } catch {}
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+  })());
+});
+
+self.addEventListener('periodicsync', event => {
+  if (event.tag !== 'check-bcv-rate') return;
+  event.waitUntil((async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
     try {
-      const res = await fetch('/api/bcv?t=' + Date.now());
-      if (!res.ok) return;
-      const data = await res.json();
-      const curr = Number(data && data.usd);
-      if (!curr || !Number.isFinite(curr)) return;
+      const response = await fetch('/api/bcv', { signal: controller.signal });
+      if (!response.ok) return;
+      const data = await response.json();
+      const current = Number(data && data.usd);
+      if (!Number.isFinite(current) || current <= 0) return;
 
       const meta = await caches.open(META_CACHE);
-      const prevRes = await meta.match('/__meta/bcv');
-      const prev = prevRes ? Number(await prevRes.text()) : null;
+      const previousResponse = await meta.match('/__meta/bcv');
+      const previous = previousResponse ? Number(await previousResponse.text()) : null;
+      await meta.put('/__meta/bcv', new Response(String(current)));
+      if (!Number.isFinite(previous) || previous <= 0 || Math.abs(current - previous) < 0.01) return;
 
-      await meta.put('/__meta/bcv', new Response(String(curr)));
-      if (!prev || !Number.isFinite(prev) || Math.abs(curr - prev) < 0.01) return;
-
-      const diff = Math.abs(curr - prev).toFixed(2).replace('.', ',');
-      const prevTxt = prev.toFixed(2).replace('.', ',');
-      const currTxt = curr.toFixed(2).replace('.', ',');
-      const up = curr > prev;
+      const difference = Math.abs(current - previous).toFixed(2).replace('.', ',');
+      const previousText = previous.toFixed(2).replace('.', ',');
+      const currentText = current.toFixed(2).replace('.', ',');
+      const increased = current > previous;
 
       await self.registration.showNotification(
-        up ? '📈 Subió el Dólar BCV' : '📉 Bajó el Dólar BCV',
+        increased ? 'Subió el Dólar BCV' : 'Bajó el Dólar BCV',
         {
-          body: `Pasó de Bs ${prevTxt} a Bs ${currTxt} (${up ? '+' : '-'}${diff} Bs). Toca para calcular.`,
+          body: 'Pasó de Bs ' + previousText + ' a Bs ' + currentText + ' (' + (increased ? '+' : '-') + difference + ' Bs).',
           icon: '/favicon.png',
           badge: '/favicon.png',
           tag: 'bcv-rate-change',
@@ -92,6 +132,8 @@ self.addEventListener('periodicsync', (e) => {
           data: { url: '/#convertidor' }
         }
       );
-    } catch (err) {}
+    } catch {
+      // Las sincronizaciones pueden ser suspendidas por el navegador; el próximo ciclo reintentará.
+    } finally { clearTimeout(timer); }
   })());
 });

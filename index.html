@@ -131,7 +131,7 @@
         {
           "@type": "Question",
           "name": "¿Cada cuánto se actualizan las tasas?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Las tasas se actualizan al abrir la página, automáticamente cada hora y cada vez que pulsas el botón de actualizar." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Las tasas se actualizan al abrir la página, automáticamente cada cinco minutos y cada vez que pulsas el botón de actualizar." }
         },
         {
           "@type": "Question",
@@ -532,7 +532,7 @@
         </details>
         <details>
           <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Cada cuánto se actualizan las tasas?</h3></summary>
-          <p>Las tasas se actualizan al abrir la página, automáticamente cada hora y cada vez que pulsas el botón de actualizar.</p>
+          <p>Las tasas se actualizan al abrir la página, automáticamente cada cinco minutos y cada vez que pulsas el botón de actualizar.</p>
         </details>
         <details>
           <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Puedo instalar La Divisa en mi teléfono?</h3></summary>
@@ -1301,21 +1301,20 @@ async function fetchJSON(url, ms = 9000){
 }
 
 async function fetchBinanceP2P(){
-  const t = new Date().getTime();
-  const data = await fetchJSON(`${API_BASE}/api/binance?t=${t}`);
-  if(!data || !data.price) throw new Error('Error en Vercel');
-  return { price: data.price, last_update: new Date().toISOString(), source: data.source };
+  const data = await fetchJSON(`${API_BASE}/api/binance`);
+  const price = Number(data && data.price);
+  if(!Number.isFinite(price) || price <= 0) throw new Error('Cotización P2P inválida');
+  return { price, last_update: data.last_update || new Date().toISOString(), source: data.source || 'Binance P2P' };
 }
 
 async function fetchVenezuela(){
   try{
-    const t = new Date().getTime();
     let bcvOk = false;
     try{
-      const d = await fetchJSON(`${API_BASE}/api/bcv?t=${t}`);
+      const d = await fetchJSON(`${API_BASE}/api/bcv`);
       if(!d || !d.usd) throw new Error('Respuesta BCV incompleta');
-      raw.bcv = { price: d.usd, last_update: d.fechaValor, source: 'BCV (Oficial)' };
-      raw.eur = { price: d.eur, last_update: d.fechaValor, source: 'BCV (Oficial)' };
+      raw.bcv = { price: d.usd, last_update: d.last_update || d.fechaValor, source: d.source || 'BCV (Oficial)' };
+      raw.eur = { price: d.eur, last_update: d.last_update || d.fechaValor, source: d.source || 'BCV (Oficial)' };
       raw.cny = d.cny ?? null;
       raw.try = d.try ?? null;
       raw.rub = d.rub ?? null;
@@ -1326,8 +1325,8 @@ async function fetchVenezuela(){
     }
     if(!bcvOk){
       const [oficial, eurOficial] = await Promise.all([
-        fetchJSON(`https://ve.dolarapi.com/v1/dolares/oficial?t=${t}`),
-        fetchJSON(`https://ve.dolarapi.com/v1/euros/oficial?t=${t}`)
+        fetchJSON(`https://ve.dolarapi.com/v1/dolares/oficial`),
+        fetchJSON(`https://ve.dolarapi.com/v1/euros/oficial`)
       ]);
       raw.bcv = { price: oficial.promedio, last_update: oficial.fechaActualizacion, source: 'BCV (Oficial)' };
       raw.eur = { price: eurOficial.promedio, last_update: eurOficial.fechaActualizacion, source: 'BCV (Oficial)' };
@@ -1337,7 +1336,7 @@ async function fetchVenezuela(){
       raw.fechaValor = null;
     }
     const paraleloData = await fetchBinanceP2P().catch(async () => {
-      const p = await fetchJSON(`https://ve.dolarapi.com/v1/dolares/paralelo?t=${t}`);
+      const p = await fetchJSON(`https://ve.dolarapi.com/v1/dolares/paralelo`);
       return { price: p.promedio, last_update: p.fechaActualizacion, source: 'DolarAPI (Respaldo)' };
     });
     raw.paralelo = paraleloData;
@@ -1346,8 +1345,7 @@ async function fetchVenezuela(){
 
 async function fetchCrypto(){
   try{
-    const t = new Date().getTime();
-    const data = await fetchJSON(`${API_BASE}/api/crypto?t=${t}`);
+    const data = await fetchJSON(`${API_BASE}/api/crypto`);
     if(data && data.tether && data['usd-coin']){
       raw.usdt = data.tether;
       raw.usdc = data['usd-coin'];
@@ -1359,18 +1357,14 @@ async function fetchCrypto(){
 
 async function fetchGlobalRates(){
   try{
-    const data = await fetchJSON('https://open.er-api.com/v6/latest/USD');
-    if(!data || !data.rates) throw new Error('API Global caída');
-    globalFiatRates = data.rates;
-  }catch(primaryError){
-    try{
-      const data = await fetchJSON('https://api.exchangerate-api.com/v4/latest/USD');
-      if(!data || !data.rates) throw new Error('API Global caída');
-      globalFiatRates = data.rates;
-    }catch(error){
-      console.warn('Error en conexión internacional', error);
-      throw new Error('Fallo en mercado internacional');
+    const data = await fetchJSON(`${API_BASE}/api/global-rates`);
+    if(!data || !data.rates || !Number.isFinite(Number(data.rates.USD)) || Number(data.rates.USD) <= 0){
+      throw new Error('Respuesta de tasas internacionales inválida');
     }
+    globalFiatRates = data.rates;
+  }catch(error){
+    console.warn('Error en conexión internacional', error);
+    throw new Error('Fallo en mercado internacional');
   }
 }
 
