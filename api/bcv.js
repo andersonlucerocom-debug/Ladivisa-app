@@ -11,9 +11,6 @@ const REQUEST_TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 3;
 
 function setApiHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=60');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 }
