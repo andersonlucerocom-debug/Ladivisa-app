@@ -117,3 +117,20 @@ test('HTML elements do not contain duplicate class attributes', () => {
     assert.ok(count <= 1, 'duplicate class attribute: ' + tag.slice(0, 180));
   }
 });
+
+
+test('shared quotes identify the actual provider instead of hardcoding the BCV label', () => {
+  const app = read('app.js');
+  assert.match(app, /officialSource === 'BCV \\(Oficial\\)' \? 'BCV oficial' : officialSource/);
+  assert.match(app, /parallelLabel = raw\\.paralelo\?\\.source/);
+  assert.match(app, /Fuentes:/);
+  assert.match(app, /conversión VES\\/USD/);
+  assert.doesNotMatch(app, /tiers = \\[\\['🏛️ BCV'/);
+});
+
+test('mobile notifications use the lightweight SVG icon', () => {
+  const app = read('app.js');
+  assert.match(app, /icon: '\\/favicon\\.svg'/);
+  assert.match(app, /badge: '\\/favicon\\.svg'/);
+  assert.doesNotMatch(app, /icon: '\\/favicon\\.png'/);
+});
