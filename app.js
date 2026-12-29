@@ -637,8 +637,11 @@ function subFor(d){
   const sourceLabel = (item, fallback) => {
     if(!item) return 'Sin datos';
     const source = item.source || fallback;
-    const when = fmtDate(item.last_update);
-    return [source, when ? 'consultado ' + when : 'hora no disponible'].join(' · ');
+    const when = fmtDate(item.fetched_at || item.last_update);
+    const providerWhen = item.provider_updated_at && Number.isFinite(Date.parse(item.provider_updated_at))
+      ? fmtDate(item.provider_updated_at) : '';
+    return [source, when ? 'consultado ' + when : 'hora no disponible',
+      providerWhen ? 'proveedor ' + providerWhen : ''].filter(Boolean).join(' · ');
   };
   const stalePrefix = (section) => sourceStale[section] ? 'Último dato disponible · ' : '';
   switch(d.key){
@@ -649,7 +652,8 @@ function subFor(d){
       return stalePrefix('market') + sourceLabel(raw.eur, 'Fuente oficial') +
         (raw.fechaValor ? ' · fecha valor ' + raw.fechaValor : '');
     case 'paralelo':
-      return stalePrefix('market') + sourceLabel(raw.paralelo, 'Mercado P2P');
+      return stalePrefix('market') + sourceLabel(raw.paralelo, 'Mercado P2P') +
+        (raw.paralelo?.methodology ? ' · referencia calculada' : '');
     case 'prom':
       return 'Media aritmética entre BCV y referencia paralela disponible';
     case 'usdt':
@@ -1023,6 +1027,7 @@ function setupFooter(){
   if(CONFIG.whatsappNumber){
     const w = $('adsWhatsApp');
     w.href = 'https://wa.me/' + CONFIG.whatsappNumber + '?text=' + encodeURIComponent('Hola, me interesa una alianza comercial / publicidad en La Divisa.');
+    w.classList.remove('is-hidden');
     w.classList.add('is-visible');
   }
 }
@@ -1265,7 +1270,8 @@ try{
       globalFiatMeta = {
         source: cachedText(meta.source, 80) || 'Fuente internacional',
         last_update: cachedTimestamp(meta.fetched_at || meta.last_update),
-        fetched_at: cachedTimestamp(meta.fetched_at || meta.last_update)
+        fetched_at: cachedTimestamp(meta.fetched_at || meta.last_update),
+        provider_updated_at: cachedTimestamp(meta.provider_updated_at)
       };
     }
   }
