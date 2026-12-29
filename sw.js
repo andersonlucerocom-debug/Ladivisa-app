@@ -1,7 +1,7 @@
 const CACHE_NAME = 'ladivisa-static-v4';
 const META_CACHE = 'ladivisa-meta';
 const APP_CACHE_PREFIX = 'ladivisa-';
-const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.png']);
+const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.png', '/styles.css', '/app.js']);
 const ALLOWED_NOTIFICATION_HASHES = new Set(['', '#convertidor', '#adsTitle']);
 
 self.addEventListener('install', event => {
