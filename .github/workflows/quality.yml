@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - security-hardening
+      - security-hardening-final
   pull_request:
     branches:
       - main
