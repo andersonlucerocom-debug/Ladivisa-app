@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ladivisa-static-v4';
+const CACHE_NAME = 'ladivisa-static-v5';
 const META_CACHE = 'ladivisa-meta';
 const APP_CACHE_PREFIX = 'ladivisa-';
-const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.png', '/styles.css', '/app.js']);
+const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.png', '/favicon.svg', '/styles.css', '/app.js']);
 const ALLOWED_NOTIFICATION_HASHES = new Set(['', '#convertidor', '#adsTitle']);
 
 self.addEventListener('install', event => {
@@ -108,12 +108,23 @@ self.addEventListener('periodicsync', event => {
       if (!response.ok) return;
       const data = await response.json();
       const current = Number(data && data.usd);
+      const valueDate = typeof data?.fechaValor === 'string' ? data.fechaValor : '';
+      // El aviso se reserva para publicaciones leídas directamente del BCV.
+      if (data?.source !== 'BCV (Oficial)' || !/^\d{4}-\d{2}-\d{2}$/.test(valueDate)) return;
       if (!Number.isFinite(current) || current <= 0) return;
 
       const meta = await caches.open(META_CACHE);
       const previousResponse = await meta.match('/__meta/bcv');
-      const previous = previousResponse ? Number(await previousResponse.text()) : null;
-      await meta.put('/__meta/bcv', new Response(String(current)));
+      let previous = null;
+      try {
+        const saved = previousResponse ? await previousResponse.json() : null;
+        if (saved?.source === 'BCV (Oficial)' && Number.isFinite(Number(saved.price))) {
+          previous = Number(saved.price);
+        }
+      } catch {}
+      await meta.put('/__meta/bcv', new Response(JSON.stringify({
+        price: current, source: 'BCV (Oficial)', fechaValor: valueDate, fetchedAt: new Date().toISOString()
+      }), { headers: { 'Content-Type': 'application/json' } }));
       if (!Number.isFinite(previous) || previous <= 0 || Math.abs(current - previous) < 0.01) return;
 
       const difference = Math.abs(current - previous).toFixed(2).replace('.', ',');
