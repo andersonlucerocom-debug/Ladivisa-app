@@ -525,7 +525,7 @@ function buildQuote(){
     const origin = code === 'VES' ? `*Bs ${fmt(amount)}*` : `*${sym} ${fmt(amount)}* (${byCode(code).name})`;
     if(code !== 'VES') lines.push(`${origin} = *Bs ${fmt(bs)}*`, '');
     else lines.push(`${origin} equivalen a:`);
-    tiers.forEach(([label, rate]) => lines.push(`${label} (${fmt(rate)}): *${fmt(bs / rate)}*`));
+    tiers.forEach(([label, rate]) => lines.push(`${label} (${fmt(rate)}): *$${fmt(bs / rate)}*`));
   }
   lines.push('', '_Tasas referenciales · fuentes visibles en La Divisa_', CONFIG.siteUrl);
   return lines.join('\n');
