@@ -33,9 +33,10 @@ async function askBinance(tradeType) {
     const prices = payload.data
       .map(item => positiveFinite(item && item.adv && item.adv.price))
       .filter(price => price !== null);
+    if (prices.length < 3) throw new Error('Binance devolvió menos de tres anuncios válidos');
     const value = median(prices);
     if (value === null) throw new Error('Binance no devolvió anuncios con precios válidos');
-    return value;
+    return { price: value, sampleCount: prices.length };
   } finally { clearTimeout(timer); }
 }
 
@@ -48,11 +49,14 @@ export default async function handler(req, res) {
   }
   try {
     const [sell, buy] = await Promise.all([askBinance('SELL'), askBinance('BUY')]);
-    const price = positiveFinite((sell + buy) / 2);
+    const price = positiveFinite((sell.price + buy.price) / 2);
     if (!price) throw new Error('No se pudo calcular un precio P2P válido');
     return res.status(200).json({
-      price, source: 'Binance P2P',
-      sample: 'Mediana de anuncios válidos de compra y venta'
+      price,
+      source: 'Binance P2P',
+      last_update: new Date().toISOString(),
+      sample_counts: { sell: sell.sampleCount, buy: buy.sampleCount },
+      methodology: 'Media de las medianas de anuncios válidos de compra y venta'
     });
   } catch (error) {
     console.error('Binance P2P no disponible:', error.message);
