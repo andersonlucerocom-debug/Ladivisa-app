@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="La Divisa">
-<link rel="apple-touch-icon" href="favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
 
 <!-- Enlace al Manifest para que sea instalable en Android -->
 <link rel="manifest" href="manifest.json">
@@ -28,18 +28,19 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="La Divisa">
 <meta property="og:locale" content="es_VE">
-<meta property="og:title" content="La Divisa — Tasas de cambio al instante">
-<meta property="og:description" content="Calculadora y tasas precisas en Venezuela: Dólar BCV, Paralelo, Promedio, Euro y Cripto.">
+<meta property="og:title" content="La Divisa — Dólar BCV y referencias de cambio">
+<meta property="og:description" content="Calculadora de divisas y tasas de referencia en Venezuela. Consulta fuente, fecha de valor y hora de consulta.">
 <meta property="og:image" content="https://ladivisa-app.vercel.app/favicon.png">
 <meta property="og:image:alt" content="Logo de La Divisa">
 <meta property="og:url" content="https://ladivisa-app.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="La Divisa — Tasas de cambio al instante">
-<meta name="twitter:description" content="Dólar BCV, Paralelo, Promedio, Euro, USDT y USDC en tiempo real.">
+<meta name="twitter:title" content="La Divisa — Tasas de cambio de referencia">
+<meta name="twitter:description" content="Dólar BCV, referencia P2P, divisas y calculadora. Cada dato identifica su fuente y hora de consulta.">
 <meta name="twitter:image" content="https://ladivisa-app.vercel.app/favicon.png">
 
 <meta name="google-site-verification" content="HVPO_zZIswpYUq27bWWuQa3RqlGVpgw91iWQezpSHuE" />
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
 
 <!-- Carga rápida de tipografía -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,7 +58,7 @@
       "@id": "https://ladivisa-app.vercel.app/#website",
       "url": "https://ladivisa-app.vercel.app/",
       "name": "La Divisa",
-      "description": "Tasas de cambio al instante en Venezuela: Dólar BCV, Paralelo, Promedio, Euro, USDT y USDC.",
+      "description": "Tasas de referencia en Venezuela y otras monedas, con fuente y hora de consulta.",
       "inLanguage": "es-VE"
     },
     {
@@ -66,7 +67,7 @@
       "name": "La Divisa",
       "alternateName": "La Divisa — Calculadora de tasas de cambio de Venezuela",
       "url": "https://ladivisa-app.vercel.app/",
-      "description": "Calculadora y monitor de tasas de cambio en tiempo real para Venezuela: Dólar BCV, Dólar Paralelo (Binance P2P), Dólar Promedio, Euro, USDT, USDC y divisas de Latinoamérica y el mundo.",
+      "description": "Calculadora de divisas y monitor de tasas de referencia para Venezuela y mercados internacionales. Cada cotización identifica su fuente, fecha disponible y hora de consulta.",
       "applicationCategory": "FinanceApplication",
       "applicationSubCategory": "Calculadora de divisas",
       "operatingSystem": "Web, Android, iOS",
@@ -78,12 +79,12 @@
       "audience": { "@type": "Audience", "audienceType": "Personas y comerciantes en Venezuela", "geographicArea": { "@type": "Country", "name": "Venezuela" } },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
       "featureList": [
-        "Tasa del Dólar BCV (oficial) en tiempo real",
-        "Dólar Paralelo según Binance P2P",
+        "Tasa de referencia del dólar publicada por el BCV, con fecha de valor",
+        "Referencia P2P calculada a partir de anuncios de Binance, con fuente de respaldo identificada",
         "Dólar Promedio entre BCV y Paralelo",
-        "Euro oficial, USDT y USDC en bolívares",
+        "Euro, USDT y USDC convertidos a bolívares con referencias identificadas",
         "Calculadora entre más de 15 divisas",
-        "Cotización múltiple lista para WhatsApp",
+        "Conversión de múltiples divisas y resumen para compartir",
         "Instalable como aplicación (PWA) en Android e iPhone"
       ],
       "isPartOf": { "@id": "https://ladivisa-app.vercel.app/#website" }
@@ -101,7 +102,7 @@
         {
           "@type": "Question",
           "name": "¿Qué es el Dólar Paralelo?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Es una referencia del mercado P2P en Venezuela. La Divisa utiliza anuncios de Binance P2P cuando están disponibles e identifica las fuentes de respaldo cuando corresponde." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Es una referencia del mercado P2P. La Divisa calcula un punto medio entre las medianas de anuncios de compra y venta de USDT en Binance P2P. Si esa fuente no está disponible, puede mostrar un respaldo identificado por separado." }
         },
         {
           "@type": "Question",
@@ -116,12 +117,12 @@
         {
           "@type": "Question",
           "name": "¿Qué es el USDT (Tether)?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Es una criptomoneda que equivale a un dólar digital. A nivel mundial sufre micro-variaciones que se reflejan en su precio exacto en bolívares al cruzarlo con la tasa paralela." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Es una stablecoin diseñada para mantener una paridad cercana al dólar estadounidense. Su cotización puede variar y La Divisa la convierte a bolívares usando la referencia VES/USD identificada en la tarjeta." }
         },
         {
           "@type": "Question",
           "name": "¿Qué es el USDC (USD Coin)?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Es una criptomoneda respaldada y auditada en EE.UU. Al igual que el USDT, tiene su propio comportamiento en la bolsa global independiente del billete físico." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Es una stablecoin vinculada al dólar estadounidense. Su precio de mercado puede desviarse de esa paridad y no representa un billete físico ni una tasa oficial." }
         },
         {
           "@type": "Question",
@@ -131,7 +132,7 @@
         {
           "@type": "Question",
           "name": "¿Cada cuánto se actualizan las tasas?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Las tasas se consultan al abrir la página, se vuelven a consultar periódicamente y pueden variar según la frecuencia de publicación de cada fuente. Revisa siempre la hora y el origen de cada dato." }
+          "acceptedAnswer": { "@type": "Answer", "text": "La página vuelve a consultar sus fuentes al abrirse, cada cinco minutos y cuando pulsas actualizar. La fecha del dato puede ser anterior a la hora de consulta; revisa siempre ambas." }
         },
         {
           "@type": "Question",
@@ -153,17 +154,17 @@
     <div class="brand-group">
       <div>
         <h1 class="mark"><img src="favicon.png" alt="Logo La Divisa" width="42" height="42"> La Divisa</h1>
-        <p class="tag">Tasas de cambio al instante · Venezuela</p>
+        <p class="tag">Tasas de referencia · Venezuela y otras monedas</p>
       </div>
       <button id="installAppBtn" class="install-btn" type="button" aria-label="Instalar aplicación">⬇️ Instalar App Gratis</button>
-      <div class="mobile-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="notifBtn" class="install-btn" type="button" style="display:none; background:rgba(212,175,106,.12); color:var(--gold-soft); border:1px solid var(--line-strong);">🔔 Activar alertas</button>
+      <div class="mobile-actions" >
+        <button id="notifBtn" class="install-btn notify-btn" type="button" >🔔 Activar alertas</button>
       </div>
     </div>
     <div class="status-pill"><span class="dot" id="statusDot"></span><span id="updateText" aria-live="polite">Conectando…</span><button class="refresh-btn" id="refreshBtn" type="button" title="Actualizar ahora" aria-label="Actualizar tasas">⟳</button></div>
   </header>
 
-  <noscript><div class="noscript">La Divisa necesita JavaScript para mostrar las tasas en tiempo real: Dólar BCV, Dólar Paralelo, Dólar Promedio, Euro, USDT y USDC en Venezuela. Actívalo en tu navegador para usar la calculadora.</div></noscript>
+  <noscript><div class="noscript">La Divisa necesita JavaScript para consultar tasas de referencia, mostrar su origen y utilizar la calculadora de divisas.</div></noscript>
 
   <main>
     <!-- ================= CONVERTIDOR ================= -->
@@ -235,12 +236,12 @@
     </section>
 
     <div class="gap-banner"><div class="label">Brecha BCV / Paralelo</div><div class="value" id="gapValue">—</div></div>
-    <div id="fallbackNote" class="fallback-note" style="display:none;" role="alert"></div>
+    <div id="fallbackNote" class="fallback-note is-hidden" role="alert"></div>
 
     <!-- Resumen citable (SEO / AI SEO) -->
     <section class="today" aria-labelledby="todayTitle">
       <h2 id="todayTitle">Precio del dólar hoy en Venezuela</h2>
-      <p id="todaySummary">Consulta el precio del Dólar BCV, el Dólar Paralelo (Binance P2P) y el Dólar Promedio en Venezuela, junto con el Euro oficial, USDT y USDC, actualizados en tiempo real.</p>
+      <p id="todaySummary">Consulta las tasas de referencia del BCV, del mercado P2P y de divisas internacionales. Revisa la fuente y la hora de consulta de cada dato.</p>
     </section>
 
     <!-- ================= INDICADORES ================= -->
@@ -269,39 +270,39 @@
       <p class="info-lead">Respuestas cortas a las dudas más comunes sobre el dólar en Venezuela y las criptomonedas estables.</p>
       <div class="faq">
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Qué es el Dólar BCV?</h3></summary>
+          <summary><h3 class="faq-question">¿Qué es el Dólar BCV?</h3></summary>
           <p>Es la tasa oficial de referencia del dólar publicada por el Banco Central de Venezuela (BCV). Se utiliza como base para operaciones reguladas, facturación y precios referenciados al dólar oficial.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Qué es el Dólar Paralelo?</h3></summary>
-          <p>Es la referencia del mercado informal obtenida del promedio de intercambio comercial en Binance P2P en Venezuela.</p>
+          <summary><h3 class="faq-question">¿Qué es el Dólar Paralelo?</h3></summary>
+          <p>Es una referencia del mercado P2P. La Divisa calcula un punto medio entre las medianas de anuncios de compra y venta de USDT en Binance P2P. Si esa fuente no está disponible, puede mostrar un respaldo identificado por separado.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Qué es el Dólar Promedio?</h3></summary>
+          <summary><h3 class="faq-question">¿Qué es el Dólar Promedio?</h3></summary>
           <p>Es la media aritmética entre la tasa del Dólar BCV y la del Dólar Paralelo. Sirve como referencia intermedia al fijar precios o negociar.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Qué es la brecha cambiaria entre el BCV y el Paralelo?</h3></summary>
+          <summary><h3 class="faq-question">¿Qué es la brecha cambiaria entre el BCV y el Paralelo?</h3></summary>
           <p>Es la diferencia porcentual entre el Dólar Paralelo y el Dólar BCV. Si el paralelo cuesta más que el oficial, la brecha es positiva.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Qué es el USDT (Tether)?</h3></summary>
+          <summary><h3 class="faq-question">¿Qué es el USDT (Tether)?</h3></summary>
           <p>Es una criptomoneda que equivale a un dólar digital. A nivel mundial sufre micro-variaciones que se reflejan en su precio exacto en bolívares al cruzarlo con la tasa paralela.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Qué es el USDC (USD Coin)?</h3></summary>
+          <summary><h3 class="faq-question">¿Qué es el USDC (USD Coin)?</h3></summary>
           <p>Es una criptomoneda respaldada y auditada en EE.UU. Al igual que el USDT, tiene su propio comportamiento en la bolsa global independiente del billete físico.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Cómo uso la calculadora de La Divisa?</h3></summary>
+          <summary><h3 class="faq-question">¿Cómo uso la calculadora de La Divisa?</h3></summary>
           <p>Elige la moneda de origen y la de destino, escribe o pega un monto (o toca un botón de monto rápido) y verás el resultado al instante. También puedes tocar cualquier tarjeta de tasa para convertir esa moneda.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Cada cuánto se actualizan las tasas?</h3></summary>
-          <p>Las tasas se actualizan al abrir la página, automáticamente cada cinco minutos y cada vez que pulsas el botón de actualizar.</p>
+          <summary><h3 class="faq-question">¿Cada cuánto se actualizan las tasas?</h3></summary>
+          <p>La página vuelve a consultar sus fuentes al abrirse, cada cinco minutos y cuando pulsas actualizar. La fecha del dato puede ser anterior a la hora de consulta; revisa siempre ambas.</p>
         </details>
         <details>
-          <summary><h3 style="margin:0;font-size:inherit;font-weight:inherit;">¿Puedo instalar La Divisa en mi teléfono?</h3></summary>
+          <summary><h3 class="faq-question">¿Puedo instalar La Divisa en mi teléfono?</h3></summary>
           <p>Sí. En Android pulsa el botón Instalar App. En iPhone abre la página en Safari y elige Compartir, luego Agregar a inicio.</p>
         </details>
       </div>
@@ -317,7 +318,7 @@
         <p>Publicidad, patrocinios y alianzas con comercios, casas de cambio y plataformas de pago. Hablemos de un espacio para tu marca en La Divisa.</p>
         <div class="promo-actions">
           <a class="btn-gold" id="adsEmail" href="mailto:andersonlucero.com+ladivisa@gmail.com?subject=Alianza%20comercial%20La%20Divisa">Anunciar en La Divisa</a>
-          <a class="btn-ghost" id="adsWhatsApp" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">WhatsApp</a>
+          <a class="btn-ghost" id="adsWhatsApp" class="btn-ghost whatsapp-link is-hidden" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
       </aside>
 
@@ -334,7 +335,7 @@
 
     <div class="install-block" id="instalar">
       <h3>Instala La Divisa en tu teléfono</h3>
-      <p>Úsala como una app: abre al instante, sin ocupar espacio y con tus últimas tasas guardadas.</p>
+      <p>Instálala como acceso directo a la calculadora. Conserva una copia local de los últimos datos, identificados como anteriores cuando no se pueden actualizar.</p>
       <button id="installAppBtnFooter" class="install-btn" type="button" aria-label="Instalar aplicación">⬇️ Instalar App Gratis</button>
       <ol class="ios-steps" id="iosSteps">
         <li>Abre esta página en <strong>&nbsp;Safari</strong>.</li>
