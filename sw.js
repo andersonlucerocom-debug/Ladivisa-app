@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ladivisa-static-v5';
+const CACHE_NAME = 'ladivisa-static-v6';
 const META_CACHE = 'ladivisa-meta';
 const APP_CACHE_PREFIX = 'ladivisa-';
-const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.png', '/favicon.svg', '/styles.css', '/app.js']);
+const STATIC_ASSETS = new Set(['/', '/index.html', '/manifest.json', '/favicon.svg', '/styles.css', '/app.js']);
 const ALLOWED_NOTIFICATION_HASHES = new Set(['', '#convertidor', '#adsTitle']);
 
 self.addEventListener('install', event => {
@@ -136,8 +136,8 @@ self.addEventListener('periodicsync', event => {
         increased ? 'Subió el Dólar BCV' : 'Bajó el Dólar BCV',
         {
           body: 'Pasó de Bs ' + previousText + ' a Bs ' + currentText + ' (' + (increased ? '+' : '-') + difference + ' Bs).',
-          icon: '/favicon.png',
-          badge: '/favicon.png',
+          icon: '/favicon.svg',
+          badge: '/favicon.svg',
           tag: 'bcv-rate-change',
           renotify: true,
           data: { url: '/#convertidor' }
