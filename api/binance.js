@@ -4,9 +4,6 @@ const BINANCE_URL = 'https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search
 const REQUEST_TIMEOUT_MS = 8000;
 
 function setApiHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=10');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 }
