@@ -271,7 +271,7 @@ function renderFastBills(){
   const box = $('fastBills');
   const sym = symbolFor(activeFromCode);
   const list = PRESETS[activeFromCode] || PRESETS.default;
-  box.innerHTML = '';
+  box.replaceChildren();
   list.forEach(n => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -302,14 +302,18 @@ function setupDropdown(side){
   const box = $('selectedBox' + side);
   const list = $('selectOptions' + side);
 
-  list.innerHTML = '';
+  list.replaceChildren();
   CURRENCIES.forEach(c => {
     const item = document.createElement('div');
     item.className = 'select-item';
     item.setAttribute('role', 'option');
     item.setAttribute('tabindex', '-1');
     item.dataset.code = c.code;
-    item.innerHTML = `<span class="flag-mini">${c.flag}</span> ${c.name}`;
+    const flag = document.createElement('span');
+    flag.className = 'flag-mini';
+    flag.textContent = c.flag;
+    const label = document.createTextNode(' ' + c.name);
+    item.append(flag, label);
     const choose = (e) => {
       e.stopPropagation();
       if(isFrom){ activeFromCode = c.code; } else { activeToCode = c.code; }
@@ -373,7 +377,11 @@ function updateUnitRate(){
     el.textContent = settled ? 'Tasa no disponible para este par' : 'Cargando tasa…';
     return;
   }
-  el.innerHTML = `1 ${shortLabel(activeFromCode)} = <strong>${fmtSmart(r)}</strong> ${shortLabel(activeToCode)}`;
+  el.replaceChildren();
+  el.append(document.createTextNode('1 ' + shortLabel(activeFromCode) + ' = '));
+  const value = document.createElement('strong');
+  value.textContent = fmtSmart(r);
+  el.append(value, document.createTextNode(' ' + shortLabel(activeToCode)));
 }
 
 function updateConverter(){
@@ -544,13 +552,36 @@ function buildCards(){
     card.dataset.code = d.code;
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
-    card.setAttribute('aria-label', `Convertir ${d.name}`);
-    card.innerHTML = `
-      <div class="rate-left">
-        <div class="flag" aria-hidden="true">${d.flag}</div>
-        <div class="rate-info"><div class="name">${d.name}</div><div class="sub">&nbsp;</div></div>
-      </div>
-      <div class="rate-right"><div class="rate-value">&nbsp;</div><div class="rate-delta">&nbsp;</div></div>`;
+    card.setAttribute('aria-label', 'Convertir ' + d.name);
+
+    const left = document.createElement('div');
+    left.className = 'rate-left';
+    const flag = document.createElement('div');
+    flag.className = 'flag';
+    flag.setAttribute('aria-hidden', 'true');
+    flag.textContent = d.flag;
+
+    const info = document.createElement('div');
+    info.className = 'rate-info';
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = d.name;
+    const sub = document.createElement('div');
+    sub.className = 'sub';
+    sub.textContent = ' ';
+    info.append(name, sub);
+    left.append(flag, info);
+
+    const right = document.createElement('div');
+    right.className = 'rate-right';
+    const value = document.createElement('div');
+    value.className = 'rate-value';
+    value.textContent = ' ';
+    const delta = document.createElement('div');
+    delta.className = 'rate-delta';
+    delta.textContent = ' ';
+    right.append(value, delta);
+    card.append(left, right);
     const go = () => selectFromCard(d.code);
     card.addEventListener('click', go);
     card.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
