@@ -139,7 +139,7 @@ self.addEventListener('periodicsync', event => {
       const current = Number(data && data.usd);
       const valueDate = typeof data?.fechaValor === 'string' ? data.fechaValor : '';
       // El aviso se reserva para publicaciones leídas directamente del BCV.
-      if (data?.source !== 'BCV (Oficial)' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(valueDate)) return;
+      if (data?.source !== 'BCV (Oficial)' || !/^\d{4}-\d{2}-\d{2}$/.test(valueDate)) return;
       if (!Number.isFinite(current) || current <= 0) return;
 
       const meta = await caches.open(META_CACHE);
