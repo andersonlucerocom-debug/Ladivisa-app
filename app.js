@@ -624,9 +624,9 @@ function subFor(d){
     case 'prom':
       return 'Media aritmética entre BCV y referencia paralela disponible';
     case 'usdt':
-      return stalePrefix('crypto') + sourceLabel(raw.usdt, 'Fuente cripto') + ' · convertido con referencia VES/USD';
+      return stalePrefix('crypto') + sourceLabel(raw.usdt, 'Fuente cripto') + ' · convertido con ' + (raw.paralelo?.source || raw.bcv?.source || 'referencia VES/USD');
     case 'usdc':
-      return stalePrefix('crypto') + sourceLabel(raw.usdc, 'Fuente cripto') + ' · convertido con referencia VES/USD';
+      return stalePrefix('crypto') + sourceLabel(raw.usdc, 'Fuente cripto') + ' · convertido con ' + (raw.paralelo?.source || raw.bcv?.source || 'referencia VES/USD');
     case 'cny': case 'try': case 'rub':
       if(raw[d.key]) return stalePrefix('market') + (raw.bcv?.source || 'BCV') + (raw.fechaValor ? ' · fecha valor ' + raw.fechaValor : '');
       return stalePrefix('global') + sourceLabel(globalFiatMeta, 'Fuente internacional');
@@ -884,6 +884,7 @@ async function refreshAll(){
     }
     if(Object.keys(globalFiatRates).length){
       store.set('ladivisa_fiat_data', JSON.stringify(globalFiatRates));
+      store.set('ladivisa_fiat_meta', JSON.stringify(globalFiatMeta));
     }
 
     if(errors.length){
@@ -1144,6 +1145,8 @@ try{
     globalFiatRates = JSON.parse(savedFiat) || {};
     sourceStale.global = Object.keys(globalFiatRates).length > 0;
   }
+  const savedFiatMeta = store.get('ladivisa_fiat_meta');
+  if(savedFiatMeta) globalFiatMeta = JSON.parse(savedFiatMeta) || globalFiatMeta;
   if(savedRaw){
     raw = Object.assign(raw, JSON.parse(savedRaw));
     sourceStale.market = !!(raw.bcv || raw.paralelo);
