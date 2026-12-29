@@ -121,10 +121,11 @@ test('HTML elements do not contain duplicate class attributes', () => {
 
 test('shared quotes identify the actual provider instead of hardcoding the BCV label', () => {
   const app = read('app.js');
-  assert.match(app, /officialSource === 'BCV \\(Oficial\\)' \? 'BCV oficial' : officialSource/);
-  assert.match(app, /parallelLabel = raw\\.paralelo\?\\.source/);
-  assert.match(app, /Fuentes:/);
-  assert.match(app, /conversión VES\\/USD/);
+  assert.ok(app.includes("officialSource === 'BCV (Oficial)' ? 'BCV oficial' : officialSource"));
+  assert.ok(app.includes("parallelLabel = raw.paralelo?.source || 'Referencia paralela'"));
+  assert.ok(app.includes("const sourceLine = uniqueDetails.length ? '\\nFuentes: '"));
+  assert.ok(app.includes("conversión VES/USD: "));
+  assert.ok(app.includes("): *$${fmt(bs / rate)}*"));
   assert.doesNotMatch(app, /tiers = \\[\\['🏛️ BCV'/);
 });
 
