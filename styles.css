@@ -231,3 +231,23 @@
     html{ scroll-behavior:auto; }
     *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
   }
+
+
+/* Visibilidad y estado: sin atributos de estilo inline */
+.is-hidden{display:none!important;}
+.install-btn.is-visible{display:inline-flex;}
+.ios-steps.is-visible{display:block;}
+.mobile-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.notify-btn{display:none;background:rgba(212,175,106,.12);color:var(--gold-soft);border:1px solid var(--line-strong);}
+.notify-btn.is-visible{display:inline-flex;}
+.faq-question{margin:0;font-size:inherit;font-weight:inherit;}
+.whatsapp-link.is-visible{display:inline-flex;}
+.clipboard-fallback{position:fixed;opacity:0;pointer-events:none;}
+.amount-input.amount-size-26{font-size:26px;}
+.amount-input.amount-size-24{font-size:24px;}
+.amount-input.amount-size-22{font-size:22px;}
+.amount-input.amount-size-20{font-size:20px;}
+.amount-input.amount-size-18{font-size:18px;}
+.amount-input.amount-size-16{font-size:16px;}
+.amount-input.amount-size-14{font-size:14px;}
+.amount-input.amount-size-12{font-size:12px;}
