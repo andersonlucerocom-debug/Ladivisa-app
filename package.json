@@ -5,6 +5,6 @@
   "type": "module",
   "description": "La Divisa: tasas de cambio y calculadora para Venezuela y otros mercados.",
   "scripts": {
-    "test": "node --test tests/*.test.cjs && node --check api/bcv.js && node --check api/binance.js && node --check api/crypto.js && node --check api/global-rates.js && node --check sw.js"
+    "test": "node --test tests/*.test.cjs && node --check api/bcv.js && node --check api/binance.js && node --check api/crypto.js && node --check api/global-rates.js && node --check sw.js && node --check app.js"
   }
 }
