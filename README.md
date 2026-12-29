@@ -19,7 +19,7 @@ Esta rama contiene la segunda fase de mejoras sobre el `main` ya actualizado. Se
 - GitHub Actions ejecutó pruebas de mercado, parser BCV, métodos de API, CSP, PWA y sintaxis.
 - La preview de Vercel sirvió la página, activos y cuatro endpoints con HTTP 200.
 - La lectura directa del BCV falló inicialmente por validación de cadena TLS en el entorno Node de Vercel. Se mantiene la verificación de certificados; no se desactiva TLS para forzar la lectura.
-- Se configuró `NODE_USE_SYSTEM_CA=1` únicamente para la preview de la rama `security-hardening`. Al trasladar esta propuesta a otra rama, debe configurarse también allí y verificarse antes de solicitar publicación.
+- Se configuró `NODE_USE_SYSTEM_CA=1` únicamente para la preview de esta rama `security-hardening-final`. Debe verificarse que la consulta primaria al BCV funciona; Production no tiene esta variable configurada.
 
 ## Límites pendientes de infraestructura
 - Las API son de solo lectura y ya no publican CORS wildcard; siguen siendo endpoints públicos. La eliminación de CORS no es autenticación ni protección contra bots.
