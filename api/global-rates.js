@@ -7,9 +7,6 @@ const SOURCES = [
 ];
 
 function setApiHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 }
