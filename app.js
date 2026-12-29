@@ -170,15 +170,13 @@ function fitAmount(el){
   if(!(avail > 0)) return;
   const MAX = 26, MIN = 12;
   const text = el.value || '0';
-  let size = MAX;
-  while(size > MIN){
-    fitCtx.font = cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
-    if(fitCtx.measureText(text).width <= avail) break;
-    size -= 0.5;
+  let size = MIN;
+  for(let candidate = MAX; candidate >= MIN; candidate -= 2){
+    fitCtx.font = cs.fontWeight + ' ' + candidate + 'px ' + cs.fontFamily;
+    if(fitCtx.measureText(text).width <= avail){ size = candidate; break; }
   }
   el.classList.remove('amount-size-26','amount-size-24','amount-size-22','amount-size-20','amount-size-18','amount-size-16','amount-size-14','amount-size-12');
-  const amountSize = Math.max(12, Math.min(26, Math.round(size / 2) * 2));
-  el.classList.add('amount-size-' + amountSize);
+  el.classList.add('amount-size-' + size);
 }
 function fitAllAmounts(){ fitAmount($('fromAmount')); fitAmount($('toAmount')); }
 
@@ -645,13 +643,11 @@ function subFor(d){
   const stalePrefix = (section) => sourceStale[section] ? 'Último dato disponible · ' : '';
   switch(d.key){
     case 'bcv':
-      return stalePrefix('market') + (raw.fechaValor
-        ? (raw.bcv?.source || 'Fuente oficial') + ' · fecha valor ' + raw.fechaValor
-        : sourceLabel(raw.bcv, 'Fuente oficial'));
+      return stalePrefix('market') + sourceLabel(raw.bcv, 'Fuente oficial') +
+        (raw.fechaValor ? ' · fecha valor ' + raw.fechaValor : '');
     case 'eur':
-      return stalePrefix('market') + (raw.fechaValor
-        ? (raw.eur?.source || 'Fuente oficial') + ' · fecha valor ' + raw.fechaValor
-        : sourceLabel(raw.eur, 'Fuente oficial'));
+      return stalePrefix('market') + sourceLabel(raw.eur, 'Fuente oficial') +
+        (raw.fechaValor ? ' · fecha valor ' + raw.fechaValor : '');
     case 'paralelo':
       return stalePrefix('market') + sourceLabel(raw.paralelo, 'Mercado P2P');
     case 'prom':
@@ -773,7 +769,8 @@ async function fetchBinanceP2P(){
   if(!Number.isFinite(price) || price <= 0) throw new Error('Cotización P2P inválida');
   return {
     price,
-    last_update: data.last_update || new Date().toISOString(),
+    last_update: data.fetched_at || data.last_update || new Date().toISOString(),
+    fetched_at: data.fetched_at || data.last_update || new Date().toISOString(),
     source: data.source || 'Binance P2P',
     sample_counts: data.sample_counts || null,
     methodology: data.methodology || 'Referencia calculada a partir de anuncios P2P'
@@ -788,15 +785,20 @@ async function fetchVenezuela(){
     const data = await fetchJSON(`${API_BASE}/api/bcv`);
     if(!data || !validRate(data.usd)) throw new Error('Respuesta oficial incompleta o inválida');
 
+    const fetchedAt = data.fetched_at || data.last_update || new Date().toISOString();
     raw.bcv = {
       price: Number(data.usd),
-      last_update: data.last_update || null,
-      source: data.source || 'BCV'
+      fetched_at: fetchedAt,
+      last_update: fetchedAt,
+      provider_updated_at: data.provider_updated_at || null,
+      source: data.source || 'Fuente oficial'
     };
     raw.eur = validRate(data.eur) ? {
       price: Number(data.eur),
-      last_update: data.last_update || null,
-      source: data.source || 'BCV'
+      fetched_at: fetchedAt,
+      last_update: fetchedAt,
+      provider_updated_at: data.provider_updated_at || null,
+      source: data.source || 'Fuente oficial'
     } : null;
     raw.cny = validRate(data.cny) ? Number(data.cny) : null;
     raw.try = validRate(data.try) ? Number(data.try) : null;
@@ -815,12 +817,16 @@ async function fetchVenezuela(){
     }
     raw.bcv = {
       price: Number(usdData.promedio),
-      last_update: usdData.fechaActualizacion || null,
+      fetched_at: new Date().toISOString(),
+      last_update: new Date().toISOString(),
+      provider_updated_at: usdData.fechaActualizacion || null,
       source: 'DolarAPI (Respaldo)'
     };
     raw.eur = {
       price: Number(eurData.promedio),
-      last_update: eurData.fechaActualizacion || null,
+      fetched_at: new Date().toISOString(),
+      last_update: new Date().toISOString(),
+      provider_updated_at: eurData.fechaActualizacion || null,
       source: 'DolarAPI (Respaldo)'
     };
     raw.cny = null; raw.try = null; raw.rub = null; raw.fechaValor = null;
@@ -854,7 +860,8 @@ async function fetchCrypto(){
   }
   const metadata = {
     source: data.source || 'CoinGecko',
-    last_update: data.last_update || new Date().toISOString()
+    last_update: data.fetched_at || data.last_update || new Date().toISOString(),
+    fetched_at: data.fetched_at || data.last_update || new Date().toISOString()
   };
   raw.usdt = { usd: tether, ...metadata };
   raw.usdc = { usd: usdCoin, ...metadata };
@@ -868,7 +875,9 @@ async function fetchGlobalRates(){
   globalFiatRates = data.rates;
   globalFiatMeta = {
     source: data.source || 'Proveedor internacional',
-    last_update: data.last_update || new Date().toISOString()
+    last_update: data.fetched_at || data.last_update || new Date().toISOString(),
+    fetched_at: data.fetched_at || data.last_update || new Date().toISOString(),
+    provider_updated_at: data.provider_updated_at || null
   };
 }
 
@@ -1058,22 +1067,42 @@ async function sendMobileNotification(title, body, tag, url){
 
 /* Alerta 1: cambio del Dólar BCV (inmediata) */
 async function checkBcvChangeAlert(){
-  const cur = raw.bcv.price;
-  const prevS = store.get('ladivisa_notified_bcv');
-  store.set('ladivisa_notified_bcv', String(cur));
+  if(raw.bcv?.source !== 'BCV (Oficial)' || !raw.fechaValor) return;
+
+  const cur = Number(raw.bcv.price);
+  if(!Number.isFinite(cur) || cur <= 0) return;
+
+  const saved = store.get('ladivisa_notified_bcv');
+  let previous = null;
+  try{
+    const parsed = JSON.parse(saved || 'null');
+    if(parsed && parsed.source === 'BCV (Oficial)' && Number.isFinite(Number(parsed.price))){
+      previous = Number(parsed.price);
+    }
+  }catch(e){}
+
+  store.set('ladivisa_notified_bcv', JSON.stringify({
+    price: cur,
+    source: 'BCV (Oficial)',
+    fechaValor: raw.fechaValor,
+    at: Date.now()
+  }));
+
   try{
     const cache = await caches.open('ladivisa-meta');
-    await cache.put('/__meta/bcv', new Response(JSON.stringify({ price: cur, at: Date.now() }), { headers: { 'Content-Type': 'application/json' } }));
+    await cache.put('/__meta/bcv', new Response(JSON.stringify({
+      price: cur, source: 'BCV (Oficial)', fechaValor: raw.fechaValor, at: Date.now()
+    }), { headers: { 'Content-Type': 'application/json' } }));
   }catch(e){}
-  if(prevS === null) return;
-  const prev = parseFloat(prevS);
-  const diff = cur - prev;
-  if(!isFinite(diff) || Math.abs(diff) < 0.01) return;
+
+  if(previous === null) return;
+  const diff = cur - previous;
+  if(!Number.isFinite(diff) || Math.abs(diff) < 0.01) return;
   const url = '/#convertidor';
   if(diff > 0){
-    await sendMobileNotification('📈 Subió el Dólar BCV', `Pasó de Bs ${fmt(prev)} a Bs ${fmt(cur)} (+${fmt(diff)} Bs). Toca para calcular.`, 'bcv-rate-change', url);
+    await sendMobileNotification('📈 Subió el Dólar BCV', `Pasó de Bs ${fmt(previous)} a Bs ${fmt(cur)} (+${fmt(diff)} Bs). Toca para calcular.`, 'bcv-rate-change', url);
   } else {
-    await sendMobileNotification('📉 Bajó el Dólar BCV', `Pasó de Bs ${fmt(prev)} a Bs ${fmt(cur)} (-${fmt(-diff)} Bs). Toca para ver tasas.`, 'bcv-rate-change', url);
+    await sendMobileNotification('📉 Bajó el Dólar BCV', `Pasó de Bs ${fmt(previous)} a Bs ${fmt(cur)} (-${fmt(-diff)} Bs). Toca para ver tasas.`, 'bcv-rate-change', url);
   }
 }
 
@@ -1097,13 +1126,14 @@ function maybeAdNotif(){
 /* Alerta 3: recordatorios del mercado, cada 6 h, separados 2 h de la publicidad */
 function marketNotifs(){
   const bcv = raw.bcv?.price, par = raw.paralelo?.price, usdt = rates.USDT, prom = rates.USD_PROM, eur = raw.eur?.price;
+  const officialLabel = raw.bcv?.source === 'BCV (Oficial)' ? 'BCV' : (raw.bcv?.source || 'Referencia oficial');
   return [
-    { ok: !!(bcv && par), title: '💱 ¿Ya viste cómo está la brecha hoy?', body: `BCV en Bs ${fmt(bcv)} · Paralelo en Bs ${fmt(par)}. Calcula tus cambios al instante.` },
+    { ok: !!(bcv && par), title: '💱 ¿Ya viste cómo están las referencias?', body: `${officialLabel} en Bs ${fmt(bcv)} · referencia P2P en Bs ${fmt(par)}. Comprueba la fuente antes de operar.` },
     { ok: !!usdt, title: '₮ Así cotiza el USDT hoy en Venezuela', body: `1 USDT = Bs ${fmt(usdt)}. Toca para abrir la calculadora.` },
     { ok: true, title: '⚖️ ¿Vas a cobrar o pagar hoy?', body: 'Revisa el Dólar BCV, Paralelo y Promedio antes de cerrar tu operación.' },
     { ok: true, title: '📊 Actualización del mercado cambiario', body: 'Consulta las tasas oficiales del BCV y divisas internacionales en La Divisa.' },
     { ok: !!prom, title: '⚖️ Dólar Promedio de hoy', body: `Promedio entre BCV y Paralelo: Bs ${fmt(prom)}. Revísalo antes de fijar precios.` },
-    { ok: !!eur, title: '🇪🇺 Euro BCV de hoy', body: `1 Euro = Bs ${fmt(eur)}. Toca para convertir.` }
+    { ok: !!eur, title: '🇪🇺 Referencia del euro', body: `1 Euro = Bs ${fmt(eur)}. Comprueba la fuente y la fecha mostradas en La Divisa.` }
   ];
 }
 function maybeMarketNotif(){
@@ -1170,23 +1200,87 @@ setupInstall();
 setupFooter();
 setupMobileNotifications();
 
-/* Datos guardados para mostrar algo útil al instante */
+/* Datos guardados: se validan antes de mostrarlos y siempre se marcan como anteriores. */
+function cachedPositive(value){
+  if(typeof value !== 'number' && !(typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value.trim()))) return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 && number <= 1e12 ? number : null;
+}
+function cachedText(value, max = 100){
+  return typeof value === 'string' && value.trim() && value.length <= max ? value.trim() : null;
+}
+function cachedTimestamp(value){
+  const text = cachedText(value, 64);
+  return text && Number.isFinite(Date.parse(text)) ? text : null;
+}
+function cleanCachedPrice(value, field = 'price'){
+  if(!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const price = cachedPositive(value[field]);
+  if(price === null) return null;
+  const fetched = cachedTimestamp(value.fetched_at || value.last_update);
+  return {
+    ...value,
+    [field]: price,
+    source: cachedText(value.source, 80) || 'Fuente no identificada',
+    fetched_at: fetched,
+    last_update: fetched
+  };
+}
+function cleanCachedRaw(value){
+  if(!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const next = {
+    bcv: cleanCachedPrice(value.bcv),
+    paralelo: cleanCachedPrice(value.paralelo),
+    eur: cleanCachedPrice(value.eur),
+    usdt: cleanCachedPrice(value.usdt, 'usd'),
+    usdc: cleanCachedPrice(value.usdc, 'usd'),
+    cny: cachedPositive(value.cny),
+    try: cachedPositive(value.try),
+    rub: cachedPositive(value.rub),
+    fechaValor: /^\d{4}-\d{2}-\d{2}$/.test(String(value.fechaValor || '')) ? value.fechaValor : null
+  };
+  return next;
+}
+function cleanCachedRates(value){
+  if(!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const next = {};
+  for(const [code, rate] of Object.entries(value)){
+    if(!/^[A-Z]{3}$/.test(code)) continue;
+    const valid = cachedPositive(rate);
+    if(valid !== null) next[code] = valid;
+  }
+  return next.USD ? next : {};
+}
 try{
   const savedRaw = store.get('ladivisa_raw_data');
   const savedFiat = store.get('ladivisa_fiat_data');
   if(savedFiat){
-    globalFiatRates = JSON.parse(savedFiat) || {};
+    globalFiatRates = cleanCachedRates(JSON.parse(savedFiat));
     sourceStale.global = Object.keys(globalFiatRates).length > 0;
   }
   const savedFiatMeta = store.get('ladivisa_fiat_meta');
-  if(savedFiatMeta) globalFiatMeta = JSON.parse(savedFiatMeta) || globalFiatMeta;
-  if(savedRaw){
-    raw = Object.assign(raw, JSON.parse(savedRaw));
-    sourceStale.market = !!(raw.bcv || raw.paralelo);
-    sourceStale.crypto = !!(raw.usdt || raw.usdc);
-    renderAll();
+  if(savedFiatMeta){
+    const meta = JSON.parse(savedFiatMeta);
+    if(meta && typeof meta === 'object'){
+      globalFiatMeta = {
+        source: cachedText(meta.source, 80) || 'Fuente internacional',
+        last_update: cachedTimestamp(meta.fetched_at || meta.last_update),
+        fetched_at: cachedTimestamp(meta.fetched_at || meta.last_update)
+      };
+    }
   }
-}catch(e){}
+  if(savedRaw){
+    const cleaned = cleanCachedRaw(JSON.parse(savedRaw));
+    if(cleaned){
+      raw = cleaned;
+      sourceStale.market = !!(raw.bcv || raw.paralelo);
+      sourceStale.crypto = !!(raw.usdt || raw.usdc);
+      renderAll();
+    }
+  }
+}catch(e){
+  console.warn('Se descartaron datos locales guardados con formato inválido.');
+}
 
 if('serviceWorker' in navigator && window.location.protocol !== 'file:'){
   window.addEventListener('load', () => {
