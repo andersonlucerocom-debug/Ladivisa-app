@@ -61,17 +61,19 @@ test('robots and sitemap point to the canonical public page', () => {
 });
 
 
+
+
 test('optional WhatsApp contact is not rendered as a dead link when no number is configured', () => {
   const html = read('index.html');
   const app = read('app.js');
-  const tag = html.match(/<a\\b[^>]*id=["']adsWhatsApp["'][^>]*>/i);
+  const tag = html.match(/<a\b[^>]*id=["']adsWhatsApp["'][^>]*>/i);
   assert.ok(tag, 'WhatsApp contact anchor should exist for optional configuration');
-  assert.match(tag[0], /\\bhidden(?:\\s|>)/);
-  assert.match(tag[0], /class=["'][^"']*\\bis-hidden\\b/);
-  assert.doesNotMatch(tag[0], /\\sclass=["'][^"']*["'][^>]*\\sclass=/i);
+  assert.match(tag[0], /\bhidden(?:\s|>)/);
+  assert.match(tag[0], /class=["'][^"']*\bis-hidden\b/);
+  assert.doesNotMatch(tag[0], /\sclass=["'][^"']*["'][^>]*\sclass=/i);
   assert.match(app, /whatsappNumber:\s*''/);
-  assert.ok(app.includes("replace(/\\D/g, '')"));
-  assert.ok(app.includes("if(/^\\d{8,15}$/.test(whatsappDigits))"));
+  assert.ok(app.includes("replace(/\D/g, '')"));
+  assert.ok(app.includes("if(/^\d{8,15}$/.test(whatsappDigits))"));
   assert.ok(app.includes("w.hidden = false"));
   assert.ok(app.includes("w.classList.remove('is-hidden')"));
 });
@@ -80,7 +82,7 @@ test('finance explanations distinguish stablecoin price references from guarante
   const html = read('index.html');
   assert.match(html, /Es un activo digital diseñado para mantener una paridad cercana a 1 dólar estadounidense/);
   assert.match(html, /Es una stablecoin vinculada al dólar estadounidense/);
-  assert.doesNotMatch(html, /respaldada y auditada en EE\\.UU/);
+  assert.doesNotMatch(html, /respaldada y auditada en EE\.UU/);
   assert.doesNotMatch(html, /precio exacto en bolívares/);
 });
 
@@ -90,6 +92,16 @@ test('Binance promotion does not claim referral commission for a generic P2P lin
   assert.match(html, /Publicidad · Enlace externo/);
   assert.match(html, /La Divisa no gestiona operaciones ni garantiza las ofertas o precios/);
   assert.doesNotMatch(html, /enlace de referido|podría recibir una comisión/i);
-  assert.match(app, /binanceUrl:\s*'https:\/\/www\\.binance\\.com\/es\/p2p'/);
+  assert.ok(app.includes("binanceUrl: 'https://www.binance.com/es/p2p'"));
   assert.doesNotMatch(app, /binanceReferralUrl/);
+});
+
+test('the latest PWA static cache does not precache the oversized legacy PNG', () => {
+  const sw = read('sw.js');
+  assert.match(sw, /CACHE_NAME = 'ladivisa-static-v6'/);
+  const staticAssets = sw.match(/const STATIC_ASSETS = new Set\(\[([^\]]+)\]\)/)?.[1] || '';
+  assert.ok(staticAssets.includes("'/favicon.svg'"));
+  assert.equal(staticAssets.includes("'/favicon.png'"), false);
+  assert.ok(sw.includes("icon: '/favicon.svg'"));
+  assert.ok(sw.includes("badge: '/favicon.svg'"));
 });
