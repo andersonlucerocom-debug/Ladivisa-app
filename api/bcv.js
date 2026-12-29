@@ -142,7 +142,7 @@ function parseFechaValor(plainText) {
   return match ? match[1].trim() : '';
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
   setApiHeaders(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') {
@@ -189,4 +189,4 @@ module.exports = async (req, res) => {
       return res.status(502).json({ error: 'No se pudieron obtener tasas oficiales verificables' });
     }
   }
-};
+}
