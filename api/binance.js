@@ -51,12 +51,18 @@ export default async function handler(req, res) {
     const [sell, buy] = await Promise.all([askBinance('SELL'), askBinance('BUY')]);
     const price = positiveFinite((sell.price + buy.price) / 2);
     if (!price) throw new Error('No se pudo calcular un precio P2P válido');
+    const fetchedAt = new Date().toISOString();
     return res.status(200).json({
       price,
       source: 'Binance P2P',
-      last_update: new Date().toISOString(),
+      fetched_at: fetchedAt,
+      last_update: fetchedAt,
+      side_quotes: {
+        offers_to_sell_usdt: sell.price,
+        offers_to_buy_usdt: buy.price
+      },
       sample_counts: { sell: sell.sampleCount, buy: buy.sampleCount },
-      methodology: 'Media de las medianas de anuncios válidos de compra y venta'
+      methodology: 'Media de las medianas de ofertas de compra y venta de USDT; referencia informativa, no precio garantizado'
     });
   } catch (error) {
     console.error('Binance P2P no disponible:', error.message);
