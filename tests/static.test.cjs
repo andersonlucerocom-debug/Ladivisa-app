@@ -70,10 +70,10 @@ test('optional WhatsApp contact is not rendered as a dead link when no number is
   assert.match(tag[0], /class=["'][^"']*\\bis-hidden\\b/);
   assert.doesNotMatch(tag[0], /\\sclass=["'][^"']*["'][^>]*\\sclass=/i);
   assert.match(app, /whatsappNumber:\s*''/);
-  assert.match(app, /replace\\(/);
-  assert.match(app, /if\\(/);
-  assert.match(app, /w\\.hidden = false/);
-  assert.match(app, /w\\.classList\\.remove\\('is-hidden'\\)/);
+  assert.ok(app.includes("replace(/\\D/g, '')"));
+  assert.ok(app.includes("if(/^\\d{8,15}$/.test(whatsappDigits))"));
+  assert.ok(app.includes("w.hidden = false"));
+  assert.ok(app.includes("w.classList.remove('is-hidden')"));
 });
 
 test('finance explanations distinguish stablecoin price references from guaranteed parity', () => {
