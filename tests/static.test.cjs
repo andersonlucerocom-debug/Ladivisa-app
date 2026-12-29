@@ -42,7 +42,9 @@ test('PWA manifest references the current vector icon and correct scope', () => 
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');
   assert.ok(manifest.icons.some(icon => icon.src === '/favicon.svg' && icon.sizes === 'any'));
-  assert.ok(manifest.icons.some(icon => icon.src === '/favicon.png' && icon.sizes === '1254x1254'));
+  assert.ok(manifest.icons.some(icon => icon.src === '/icon-192.png' && icon.sizes === '192x192'));
+  assert.ok(manifest.icons.some(icon => icon.src === '/icon-512.png' && icon.sizes === '512x512' && icon.purpose === 'any'));
+  assert.equal(manifest.icons.some(icon => icon.src === '/favicon.png'), false);
 });
 
 test('service worker caches the extracted frontend assets and keeps API responses out of static cache', () => {
@@ -101,14 +103,14 @@ test('Binance promotion does not claim referral commission for a generic P2P lin
 
 test('the latest PWA static cache does not precache the oversized legacy PNG', () => {
   const sw = read('sw.js');
-  assert.match(sw, /CACHE_NAME = 'ladivisa-static-v6'/);
-  const staticAssets = sw.match(/const STATIC_ASSETS = new Set\(\[([^\]]+)\]\)/)?.[1] || '';
-  assert.ok(staticAssets.includes("'/favicon.svg'"));
-  assert.equal(staticAssets.includes("'/favicon.png'"), false);
+  assert.match(sw, /CACHE_NAME = 'ladivisa-static-v7'/);
+  assert.ok(sw.includes("'/icon-192.png'"));
+  assert.ok(sw.includes("'/icon-512.png'"));
+  assert.ok(sw.includes("'/apple-touch-icon.png'"));
+  assert.equal(sw.includes("'/favicon.png'"), false);
   assert.ok(sw.includes("icon: '/favicon.svg'"));
   assert.ok(sw.includes("badge: '/favicon.svg'"));
 });
-
 
 test('HTML elements do not contain duplicate class attributes', () => {
   const html = read('index.html');
@@ -134,4 +136,43 @@ test('mobile notifications use the lightweight SVG icon', () => {
   assert.ok(app.includes("icon: '/favicon.svg'"));
   assert.ok(app.includes("badge: '/favicon.svg'"));
   assert.equal(app.includes("icon: '/favicon.png'"), false);
+});
+
+
+test('the iOS home-screen icon is a dedicated 180px PNG', () => {
+  const html = read('index.html');
+  assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"'));
+});
+
+test('PWA v7 caches a branded offline page and only essential application assets', () => {
+  const sw = read('sw.js');
+  assert.match(sw, /CACHE_NAME = 'ladivisa-static-v7'/);
+  assert.ok(sw.includes("const OFFLINE_URL = '/offline.html'"));
+  assert.ok(sw.includes("'/offline.html'"));
+  assert.ok(sw.includes("'/icon-192.png'"));
+  assert.ok(sw.includes("'/icon-512.png'"));
+  assert.ok(sw.includes("'/apple-touch-icon.png'"));
+  assert.ok(sw.includes('offlineNavigationFallback'));
+  assert.ok(sw.includes('cache.match(OFFLINE_URL)'));
+  assert.ok(sw.includes("url.pathname.startsWith('/api/')"));
+});
+
+test('offline fallback keeps the La Divisa identity and no inline styles or scripts', () => {
+  const html = read('offline.html');
+  assert.match(html, /lang=["']es-VE["']/);
+  assert.match(html, /Estás sin conexión/);
+  assert.match(html, /\/favicon.svg/);
+  assert.match(html, /\/styles.css/);
+  assert.match(html, /volver a La Divisa/i);
+  assert.equal(html.includes(' style='), false);
+  assert.equal(html.includes('<script'), false);
+});
+
+test('the calculator clearly marks stored rates when the device is offline', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('function hasCachedRateData()'));
+  assert.ok(app.includes('function showOfflineStatus()'));
+  assert.ok(app.includes('window.addEventListener(\'offline\''));
+  assert.ok(app.includes('Sin conexión · últimos datos guardados'));
+  assert.ok(app.includes('registration.update()'));
 });

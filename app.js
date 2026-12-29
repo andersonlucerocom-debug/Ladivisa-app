@@ -922,18 +922,46 @@ function renderAll(){
   updateConverter();
 }
 
+function hasCachedRateData(){
+  return !!(raw.bcv || raw.paralelo || raw.eur || raw.usdt || raw.usdc) ||
+    Object.keys(globalFiatRates).length > 0;
+}
+
+function showOfflineStatus(){
+  const noteEl = $('fallbackNote');
+  const hasCached = hasCachedRateData();
+  sourceStale = { market: true, crypto: true, global: true };
+  settled = true;
+  noteEl.classList.remove('is-hidden');
+  noteEl.textContent = hasCached
+    ? 'Estás sin conexión. La Divisa conserva las últimas tasas guardadas en este dispositivo; son referenciales y pueden estar desactualizadas. Al recuperar Internet se consultarán las fuentes nuevamente.'
+    : 'Estás sin conexión y todavía no hay tasas guardadas en este dispositivo. Conéctate a Internet para consultar las fuentes y comenzar a utilizar la calculadora.';
+  setStatus(false, hasCached ? 'Sin conexión · últimos datos guardados' : 'Sin conexión');
+  renderAll();
+}
+
 async function refreshAll(){
   if(isRefreshing) return;
   isRefreshing = true;
   const btn = $('refreshBtn');
   const noteEl = $('fallbackNote');
   if(btn) btn.classList.add('spinning');
+  if(!navigator.onLine){
+    showOfflineStatus();
+    isRefreshing = false;
+    if(btn) btn.classList.remove('spinning');
+    return;
+  }
   setStatus(true, 'Actualizando...');
   noteEl.classList.add('is-hidden');
   errors = [];
 
   try{
     const results = await Promise.allSettled([fetchVenezuela(), fetchCrypto(), fetchGlobalRates()]);
+    if(!navigator.onLine){
+      showOfflineStatus();
+      return;
+    }
     const labels = ['Mercado nacional', 'Criptomonedas', 'Mercado internacional'];
     results.forEach((result, index) => {
       if(result.status === 'rejected'){
@@ -1313,11 +1341,17 @@ try{
 }
 
 if('serviceWorker' in navigator && window.location.protocol !== 'file:'){
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => console.log('SW falló'));
+  window.addEventListener('load', async () => {
+    try{
+      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+      registration.update().catch(() => {});
+    }catch(error){
+      console.warn('No se pudo registrar el Service Worker de La Divisa:', error);
+    }
   });
 }
 
+window.addEventListener('offline', () => showOfflineStatus());
 window.addEventListener('online', () => refreshAll());
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible' && Date.now() - lastRefreshAt > 5 * 60 * 1000) refreshAll();
