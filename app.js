@@ -1024,8 +1024,8 @@ function setupFooter(){
   $('year').textContent = new Date().getFullYear();
   $('adsEmail').href = 'mailto:' + CONFIG.contactEmail + '?subject=' + encodeURIComponent('Alianza comercial La Divisa');
   $('binanceLink').href = CONFIG.binanceUrl;
-  const whatsappDigits = String(CONFIG.whatsappNumber || '').replace(/\\D/g, '');
-  if(/^\\d{8,15}$/.test(whatsappDigits)){
+  const whatsappDigits = String(CONFIG.whatsappNumber || '').replace(/\D/g, '');
+  if(/^\d{8,15}$/.test(whatsappDigits)){
     const w = $('adsWhatsApp');
     w.href = 'https://wa.me/' + whatsappDigits + '?text=' + encodeURIComponent('Hola, me interesa una alianza comercial / publicidad en La Divisa.');
     w.hidden = false;
