@@ -176,7 +176,9 @@ function fitAmount(el){
     if(fitCtx.measureText(text).width <= avail) break;
     size -= 0.5;
   }
-  el.style.fontSize = size + 'px';
+  el.classList.remove('amount-size-26','amount-size-24','amount-size-22','amount-size-20','amount-size-18','amount-size-16','amount-size-14','amount-size-12');
+  const amountSize = Math.max(12, Math.min(26, Math.round(size / 2) * 2));
+  el.classList.add('amount-size-' + amountSize);
 }
 function fitAllAmounts(){ fitAmount($('fromAmount')); fitAmount($('toAmount')); }
 
@@ -237,7 +239,7 @@ async function copyToClipboard(text){
   }catch(e){}
   try{
     const ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    ta.value = text; ta.setAttribute('readonly', ''); ta.className = 'clipboard-fallback';
     document.body.appendChild(ta); ta.select();
     const ok = document.execCommand('copy');
     document.body.removeChild(ta);
@@ -892,7 +894,7 @@ async function refreshAll(){
   const noteEl = $('fallbackNote');
   if(btn) btn.classList.add('spinning');
   setStatus(true, 'Actualizando...');
-  noteEl.style.display = 'none';
+  noteEl.classList.add('is-hidden');
   errors = [];
 
   try{
@@ -919,7 +921,7 @@ async function refreshAll(){
     }
 
     if(errors.length){
-      noteEl.style.display = 'block';
+      noteEl.classList.remove('is-hidden');
       noteEl.textContent = 'Algunas fuentes no pudieron actualizarse. Se conserva el último dato disponible cuando existe; revisa la fuente y la hora mostradas en cada indicador. ' + errors.join(' · ');
     }
 
@@ -933,7 +935,7 @@ async function refreshAll(){
   }catch(error){
     settled = true;
     sourceStale = { market: true, crypto: true, global: true };
-    noteEl.style.display = 'block';
+    noteEl.classList.remove('is-hidden');
     noteEl.textContent = 'No se pudo completar la actualización. Se muestran únicamente datos locales disponibles; comprueba sus fechas antes de utilizarlos.';
     setStatus(false, 'Actualización fallida');
     renderAll();
@@ -954,21 +956,21 @@ function showInstallButtons(show, label){
   ['installAppBtn', 'installAppBtnFooter'].forEach(id => {
     const b = $(id);
     if(!b) return;
-    b.style.display = show ? 'inline-flex' : 'none';
+    b.classList.toggle('is-visible', show);
     if(label) b.textContent = label;
   });
 }
 
 function setupInstall(){
   if(isStandalone){
-    $('instalar').style.display = 'none';
+    $('instalar').classList.add('is-hidden');
     showInstallButtons(false);
     return;
   }
   if(isIOS){
-    $('iosSteps').style.display = 'block';
-    $('genericInstall').style.display = 'none';
-    $('installAppBtn').style.display = 'inline-flex';
+    $('iosSteps').classList.add('is-visible');
+    $('genericInstall').classList.add('is-hidden');
+    $('installAppBtn').classList.add('is-visible');
     $('installAppBtn').textContent = '⬇️ Instalar en iPhone';
   }
   $('installAppBtn').addEventListener('click', handleInstallClick);
@@ -992,13 +994,13 @@ async function handleInstallClick(){
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  $('genericInstall').style.display = 'none';
+  $('genericInstall').classList.add('is-hidden');
   showInstallButtons(true);
 });
 window.addEventListener('appinstalled', () => {
   deferredPrompt = null;
   showInstallButtons(false);
-  $('instalar').style.display = 'none';
+  $('instalar').classList.add('is-hidden');
   toast('✔ La Divisa fue instalada');
 });
 
@@ -1012,7 +1014,7 @@ function setupFooter(){
   if(CONFIG.whatsappNumber){
     const w = $('adsWhatsApp');
     w.href = 'https://wa.me/' + CONFIG.whatsappNumber + '?text=' + encodeURIComponent('Hola, me interesa una alianza comercial / publicidad en La Divisa.');
-    w.style.display = 'inline-flex';
+    w.classList.add('is-visible');
   }
 }
 
@@ -1149,7 +1151,7 @@ async function handleNotifClick(){
 function setupMobileNotifications(){
   const btn = $('notifBtn');
   if(!btn || !isMobileDevice) return;   // en escritorio no se muestra ni se conecta nada
-  btn.style.display = 'inline-flex';
+  btn.classList.add('is-visible');
   if(notifGranted()) btn.textContent = '🔔 Alertas activas';
   btn.addEventListener('click', handleNotifClick);
 }
