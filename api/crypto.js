@@ -34,11 +34,13 @@ export default async function handler(req, res) {
     const usdCoin = positiveFinite(data && data['usd-coin'] && data['usd-coin'].usd);
     if (!tether || !usdCoin) throw new Error('CoinGecko devolvió precios incompletos o inválidos');
 
+    const fetchedAt = new Date().toISOString();
     return res.status(200).json({
       tether: { usd: tether },
       'usd-coin': { usd: usdCoin },
       source: 'CoinGecko',
-      last_update: new Date().toISOString()
+      fetched_at: fetchedAt,
+      last_update: fetchedAt
     });
   } catch (error) {
     console.error('Precios de cripto no disponibles:', error.message);
