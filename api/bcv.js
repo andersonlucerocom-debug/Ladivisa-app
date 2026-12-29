@@ -1,7 +1,9 @@
 import https from 'node:https';
 import zlib from 'node:zlib';
 import marketUtils from './_lib/market.cjs';
+import bcvParser from './_lib/bcv-parser.cjs';
 const { positiveFinite } = marketUtils;
+const { parseRateFromHtml, parseFechaValor } = bcvParser;
 
 const ALLOWED_HOSTS = new Set(['www.bcv.org.ve', 'bcv.org.ve']);
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -119,28 +121,6 @@ async function fetchJson(url, timeoutMs = 6000) {
   } finally { clearTimeout(timer); }
 }
 
-function htmlToPlainText(html) {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function parseCodeRate(plainText, code) {
-  const expression = new RegExp('\\b' + code + '\\s+([0-9]{1,3}(?:\\.[0-9]{3})*,[0-9]{4,8}|[0-9]+,[0-9]{4,8})\\b', 'i');
-  const match = plainText.match(expression);
-  if (!match) return null;
-  return positiveFinite(Number(match[1].replace(/\./g, '').replace(',', '.')));
-}
-
-function parseFechaValor(plainText) {
-  const match = plainText.match(/Fecha\s+Valor:\s*([A-Za-zÁÉÍÓÚáéíóúñÑ]+,\s*\d{1,2}\s+(?:de\s+)?[A-Za-zÁÉÍÓÚáéíóúñÑ]+\s+(?:de\s+)?\d{4})/i);
-  return match ? match[1].trim() : '';
-}
 
 export default async function handler(req, res) {
   setApiHeaders(res);
@@ -152,23 +132,25 @@ export default async function handler(req, res) {
 
   try {
     const html = await fetchHtml('https://www.bcv.org.ve/');
-    const plainText = htmlToPlainText(html);
     const rates = {
-      usd: parseCodeRate(plainText, 'USD'),
-      eur: parseCodeRate(plainText, 'EUR'),
-      cny: parseCodeRate(plainText, 'CNY'),
-      try: parseCodeRate(plainText, 'TRY'),
-      rub: parseCodeRate(plainText, 'RUB')
+      usd: parseRateFromHtml(html, 'USD'),
+      eur: parseRateFromHtml(html, 'EUR'),
+      cny: parseRateFromHtml(html, 'CNY'),
+      try: parseRateFromHtml(html, 'TRY'),
+      rub: parseRateFromHtml(html, 'RUB')
     };
-    if (!rates.usd) throw new Error('No se pudo validar la tasa USD publicada por el BCV');
+    if (!rates.usd) throw new Error('No se pudo extraer la tasa USD del bloque oficial del BCV');
 
+    const fetchedAt = new Date().toISOString();
     return res.status(200).json({
       source: 'BCV (Oficial)',
-      fechaValor: parseFechaValor(plainText),
-      last_update: new Date().toISOString(),
+      fechaValor: parseFechaValor(html),
+      fetched_at: fetchedAt,
+      last_update: fetchedAt,
       ...rates
     });
   } catch (primaryError) {
+    console.warn('Fuente oficial BCV no disponible; se intenta respaldo:', primaryError.message);
     try {
       const [usdData, eurData] = await Promise.all([
         fetchJson('https://ve.dolarapi.com/v1/dolares/oficial'),
@@ -178,10 +160,13 @@ export default async function handler(req, res) {
       const eur = positiveFinite(eurData && eurData.promedio);
       if (!usd || !eur) throw new Error('El proveedor de respaldo devolvió tasas inválidas');
 
+      const fetchedAt = new Date().toISOString();
       return res.status(200).json({
         source: 'DolarAPI (Respaldo)',
-        fechaValor: usdData.fechaActualizacion || '',
-        last_update: new Date().toISOString(),
+        fechaValor: null,
+        provider_updated_at: usdData.fechaActualizacion || null,
+        fetched_at: fetchedAt,
+        last_update: fetchedAt,
         usd, eur, cny: null, try: null, rub: null
       });
     } catch (fallbackError) {
