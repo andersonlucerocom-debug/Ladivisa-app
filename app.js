@@ -486,13 +486,17 @@ function currentShareText(){
     if(code === 'USD') return raw.bcv?.source;
     if(code === 'EUR') return raw.eur?.source;
     if(code === 'USD_PAR') return raw.paralelo?.source;
-    if(code === 'USDT' || code === 'USDC') return (code === 'USDT' ? raw.usdt : raw.usdc)?.source;
+    if(code === 'USDT' || code === 'USDC'){
+      const item = code === 'USDT' ? raw.usdt : raw.usdc;
+      const conversionSource = raw.paralelo?.source || raw.bcv?.source;
+      return [item?.source, conversionSource ? 'conversión VES/USD: ' + conversionSource : ''].filter(Boolean).join(' · ');
+    }
     if(FIAT_FROM_USD.includes(code)) return globalFiatMeta.source;
     return '';
   };
   const details = [sourceFor(activeFromCode), sourceFor(activeToCode)].filter(Boolean);
   const uniqueDetails = [...new Set(details)];
-  const sourceLine = uniqueDetails.length ? '\\nFuentes: ' + uniqueDetails.join(' · ') : '';
+  const sourceLine = uniqueDetails.length ? '\nFuentes: ' + uniqueDetails.join(' · ') : '';
   return `💱 La Divisa\n${symbolFor(activeFromCode)} ${$('fromAmount').value} ${f.name} = ${symbolFor(activeToCode)} ${$('toAmount').value} ${t.name}${sourceLine}\nTasas referenciales · ${CONFIG.siteUrl}`;
 }
 
