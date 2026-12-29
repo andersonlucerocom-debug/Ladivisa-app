@@ -19,13 +19,13 @@ function findSection(html, id) {
   if (typeof html !== 'string' || !html) return '';
   const ids = Object.values(SECTION_IDS);
   if (!ids.includes(id)) return '';
-  const opening = new RegExp('<div\\b(?=[^>]*\\bid=["\\']' + id + '["\\'])[^>]*>', 'i');
+  const opening = new RegExp('<div\\b(?=[^>]*\\bid="' + id + '")[^>]*>', 'i');
   const start = html.search(opening);
   if (start < 0) return '';
 
   const nextPositions = ids
     .filter(other => other !== id)
-    .map(other => html.search(new RegExp('<div\\b(?=[^>]*\\bid=["\\']' + other + '["\\'])[^>]*>', 'i')))
+    .map(other => html.search(new RegExp('<div\\b(?=[^>]*\\bid="' + other + '")[^>]*>', 'i')))
     .filter(position => position > start);
 
   const end = nextPositions.length ? Math.min(...nextPositions) : Math.min(html.length, start + 12000);
