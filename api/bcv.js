@@ -128,24 +128,40 @@ export default async function handler(req, res) {
   }
 
   try {
-    const html = await fetchHtml('https://www.bcv.org.ve/');
-    const rates = {
-      usd: parseRateFromHtml(html, 'USD'),
-      eur: parseRateFromHtml(html, 'EUR'),
-      cny: parseRateFromHtml(html, 'CNY'),
-      try: parseRateFromHtml(html, 'TRY'),
-      rub: parseRateFromHtml(html, 'RUB')
-    };
-    if (!rates.usd) throw new Error('No se pudo extraer la tasa USD del bloque oficial del BCV');
+    let officialData = null;
+    const officialHosts = ['https://www.bcv.org.ve/', 'https://bcv.org.ve/'];
+    const primaryErrors = [];
 
-    const fetchedAt = new Date().toISOString();
-    return res.status(200).json({
-      source: 'BCV (Oficial)',
-      fechaValor: parseFechaValor(html),
-      fetched_at: fetchedAt,
-      last_update: fetchedAt,
-      ...rates
-    });
+    for (const officialUrl of officialHosts) {
+      try {
+        const html = await fetchHtml(officialUrl);
+        const rates = {
+          usd: parseRateFromHtml(html, 'USD'),
+          eur: parseRateFromHtml(html, 'EUR'),
+          cny: parseRateFromHtml(html, 'CNY'),
+          try: parseRateFromHtml(html, 'TRY'),
+          rub: parseRateFromHtml(html, 'RUB')
+        };
+        if (!rates.usd) throw new Error('No se pudo extraer la tasa USD del bloque oficial del BCV');
+        officialData = {
+          source: 'BCV (Oficial)',
+          fechaValor: parseFechaValor(html),
+          fetched_at: new Date().toISOString(),
+          ...rates
+        };
+        break;
+      } catch (hostError) {
+        primaryErrors.push(hostError.message);
+        console.warn('No se pudo consultar el host oficial del BCV:', hostError.message);
+      }
+    }
+
+    if (!officialData) {
+      throw new Error(primaryErrors.join(' | ') || 'No se pudo consultar el BCV');
+    }
+
+    officialData.last_update = officialData.fetched_at;
+    return res.status(200).json(officialData);
   } catch (primaryError) {
     console.warn('Fuente oficial BCV no disponible; se intenta respaldo:', primaryError.message);
     try {
